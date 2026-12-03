@@ -1,0 +1,87 @@
+import os
+import re
+import subprocess
+from queue import Queue
+
+class RealESRGANTask:
+
+    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[float]):
+        self._input_path = input_path
+        self._output_path = output_path
+        self._model = model
+        self._scale = scale
+        self._progress_bar_queue = progress_bar_queue
+
+    def run(self):
+
+        new_filename = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
+        m = re.search(r"-x(\d)", self._model)
+        scale = m.group(1)
+
+        if not self._output_path or self._output_path == '':
+            full_output_path = os.path.join(os.path.dirname(self._input_path),new_filename)
+        else:
+            full_output_path = os.path.join(self._output_path,new_filename)
+
+        # 统一斜杠格式
+        # full_output_path = os.path.normpath(full_output_path)
+
+        command_list = ['realesrgan-ncnn-vulkan.exe',
+                        '-i',
+                        self._input_path,
+                        '-o',
+                        full_output_path,
+                        '-n',
+                        self._model,
+                        '-s',
+                        scale]
+        print(command_list)
+
+        proc = subprocess.Popen(
+            command_list,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True
+        )
+
+        pat = re.compile(r"(\d+\.\d+)%")
+        for line in iter(proc.stdout.readline, ""):
+            m = pat.search(line)
+            if m:
+                process_num = float(m.group(1))
+                self._progress_bar_queue.put(process_num)
+        proc.wait()
+        self._progress_bar_queue.put(100.0)
+        self._progress_bar_queue.put('done')
+
+    @property
+    def input_path(self):
+        return self._input_path
+
+    @input_path.setter
+    def input_path(self, new_input_path: str):
+        self._input_path = new_input_path
+
+    @property
+    def output_path(self):
+        return self._output_path
+
+    @output_path.setter
+    def output_path(self, new_output_path: str):
+        self._output_path = new_output_path
+
+    @property
+    def model(self):
+        return self._model
+
+    @model.setter
+    def model(self, new_model: str):
+        self._model = new_model
+
+    @property
+    def scale(self):
+        return self._scale
+
+    @scale.setter
+    def scale(self, new_scale: str):
+        self._scale = new_scale
