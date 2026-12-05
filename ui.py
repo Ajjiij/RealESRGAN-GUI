@@ -7,6 +7,7 @@ from task import RealESRGANTask
 from tkinterdnd2 import TkinterDnD, DND_FILES
 import ctypes
 from ctypes import wintypes
+import ctkmessagebox2 as messagebox
 
 class RealESRGANApp(ctk.CTk):
 
@@ -26,17 +27,17 @@ class RealESRGANApp(ctk.CTk):
 
         TkinterDnD.require(self)
 
-        self.grid_rowconfigure(0, weight=1)
-        self.grid_columnconfigure(0, weight=0)
-        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=0)
+        self.grid_rowconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=1)
 
         # 菜单栏
-        self.menu_bar = ctk.CTkFrame(self, fg_color='transparent',width=80)
+        self.menu_bar = ctk.CTkFrame(self, fg_color='transparent',height=50)
         self.menu_bar.grid(row=0, column=0, sticky="w")
 
         # 可直接拖拽文件的子容器
         self.main_frame = ctk.CTkFrame(self, fg_color='#fff')
-        self.main_frame.grid(row=0, column=1, sticky="nsew")
+        self.main_frame.grid(row=1, column=0, sticky="nsew")
 
         self.main_frame.drop_target_register(DND_FILES)
         self.main_frame.dnd_bind('<<Drop>>', self.on_drop)
@@ -46,7 +47,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 文件路径和浏览文件按钮子容器
         self.input_file_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
-        self.input_file_frame.grid(row=0, column=0, sticky='nsew', pady=(40,0))
+        self.input_file_frame.grid(row=0, column=0, sticky='nsew', pady=(30,0))
 
         self.input_file_frame.grid_columnconfigure(0, weight=0)
         self.input_file_frame.grid_columnconfigure(1, weight=1)
@@ -66,7 +67,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 保存路径和浏览路径按钮字容器
         self.output_file_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
-        self.output_file_frame.grid(row=1, column=0, sticky='nsew', pady=(40,0))
+        self.output_file_frame.grid(row=1, column=0, sticky='nsew', pady=(30,0))
 
         self.output_file_frame.grid_columnconfigure(0, weight=0)
         self.output_file_frame.grid_columnconfigure(1, weight=1)
@@ -84,22 +85,22 @@ class RealESRGANApp(ctk.CTk):
         self.save_btn = ctk.CTkButton(self.output_file_frame, text='浏览...', width=100, command=self.select_output_path)
         self.save_btn.grid(row=0, column=2, padx=(30,50))
 
-        # 模型选择下拉框容器
-        self.models_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
-        self.models_frame.grid(row=2, column=0, sticky='nsew', pady=(40,0))
+        # 模型选择下拉框、后缀名容器
+        self.models_extension_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
+        self.models_extension_frame.grid(row=2, column=0, sticky='nsew', pady=(30,0))
 
-        self.models_frame.grid_columnconfigure(0, weight=0)
-        self.models_frame.grid_columnconfigure(1, weight=1)
+        self.models_extension_frame.grid_columnconfigure(0, weight=0)
+        self.models_extension_frame.grid_columnconfigure(1, weight=1)
 
         # 模型：
-        self.models_label = ctk.CTkLabel(self.models_frame, text='模型:', font=("Microsoft YaHei", 14))
+        self.models_label = ctk.CTkLabel(self.models_extension_frame, text='模型:', font=("Microsoft YaHei", 14))
         self.models_label.grid(row=0, column=0, sticky="nw", padx=(30, 10))
 
         # 模型选择下拉框
         self.models = self.get_models_list()
         self.select_model_var = ctk.StringVar(value=self.models[0])
         self.option_menu = ctk.CTkOptionMenu(
-            self.models_frame,
+            self.models_extension_frame,
             values=self.models,
             variable=self.select_model_var,
             command=self.set_model,
@@ -111,7 +112,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 进度条子容器
         self.progress_bar_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
-        self.progress_bar_frame.grid(row=3, column=0, sticky='nsew', pady=(40,0))
+        self.progress_bar_frame.grid(row=3, column=0, sticky='nsew', pady=(30,0))
 
         self.progress_bar_frame.grid_columnconfigure(0, weight=0)
         self.progress_bar_frame.grid_columnconfigure(1, weight=1)
@@ -136,7 +137,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 输出日志容器
         self.logs_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
-        self.logs_frame.grid(row=4, column=0, sticky='nsew', pady=(40, 0))
+        self.logs_frame.grid(row=4, column=0, sticky='nsew', pady=(30, 0))
 
         self.logs_frame.grid_columnconfigure(0, weight=1)
 
@@ -158,9 +159,12 @@ class RealESRGANApp(ctk.CTk):
         self.start_btn_frame = ctk.CTkFrame(self.main_frame, fg_color='transparent')
         self.start_btn_frame.grid(row=5, column=0, sticky='nsew', pady=(40, 0))
 
+        self.start_btn_frame.grid_columnconfigure(0, weight=1)
+        self.start_btn_frame.grid_columnconfigure(1, weight=0)
+
         # 开始按钮
         self.start_btn = ctk.CTkButton(self.start_btn_frame, text='开始', width=100, command=self.start_task)
-        self.start_btn.grid(row=0, column=0,sticky='new', padx=50)
+        self.start_btn.grid(row=0, column=1,sticky='new', padx=50)
 
         self.center_window()
 
@@ -174,10 +178,8 @@ class RealESRGANApp(ctk.CTk):
 
         r = wintypes.RECT()
         user32.GetWindowRect(hwnd, ctypes.byref(r))
-
         # 窗口宽、高
         fw, fh = r.right - r.left, r.bottom - r.top
-
         # 屏幕宽、高
         sw, sh = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
         self.geometry(f"+{(sw - fw) // 2}+{(sh - fh) // 2}")
@@ -229,25 +231,42 @@ class RealESRGANApp(ctk.CTk):
         print(self.realESRGANtask.scale)
 
     def start_task(self):
-        self.progress_bar.set(0)
-        t = threading.Thread(
-            target=self.realESRGANtask.run
-        )
-        t.start()
-        self.after(100,self.poll_process)
+        if self.file_entry.get():
+            if self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
+                self.show_warning()
+            else:
+                self.progress_bar.set(0)
+                t = threading.Thread(
+                    target=self.realESRGANtask.run
+                )
+                t.start()
+                self.after(100,self.poll_process)
 
     def poll_process(self):
         finished = False
         try:
             while True:
-                process_num = self.progress_bar_queue.get_nowait()
-                if process_num == 'done':
-                    finished = True
-                else:
-                    self.progress_bar.set(process_num / 100)
-                    self.update_idletasks()
+                process_log, process_num = self.progress_bar_queue.get_nowait()
 
+                self.progress_bar.set(process_num / 100)
+                self.update_idletasks()
+
+                if process_log == 'done':
+                    self.logs_text.configure(state='normal')
+                    self.logs_text.insert("end", f"{process_num:.2f}%")
+                    self.logs_text.configure(state='disabled')
+                    self.logs_text.see("end")
+                    finished = True
+                    break
+
+                self.logs_text.configure(state='normal')
+                self.logs_text.insert("end", process_log)
+                self.logs_text.configure(state='disabled')
+                self.logs_text.see("end")
         except Empty:
             pass
         if not finished:
             self.after(100, self.poll_process)
+
+    def show_warning(self):
+        messagebox.showwarning(title="警告", message="仅支持图片文件", master=self)

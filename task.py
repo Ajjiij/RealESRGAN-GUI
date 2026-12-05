@@ -2,10 +2,12 @@ import os
 import re
 import subprocess
 from queue import Queue
+from typing import Tuple
+
 
 class RealESRGANTask:
 
-    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[float]):
+    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[Tuple[str,float]]):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
@@ -49,10 +51,12 @@ class RealESRGANTask:
             m = pat.search(line)
             if m:
                 process_num = float(m.group(1))
-                self._progress_bar_queue.put(process_num)
+                self._progress_bar_queue.put((line, process_num))
+            else:
+                print(line)
+                self._progress_bar_queue.put((line, -1.0))
         proc.wait()
-        self._progress_bar_queue.put(100.0)
-        self._progress_bar_queue.put('done')
+        self._progress_bar_queue.put(('done',100.0))
 
     @property
     def input_path(self):
