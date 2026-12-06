@@ -3,7 +3,7 @@ import re
 import subprocess
 from queue import Queue
 from typing import Tuple
-
+from PIL import Image, ImageSequence
 
 class RealESRGANTask:
 
@@ -37,7 +37,6 @@ class RealESRGANTask:
                         self._model,
                         '-s',
                         scale]
-        print(command_list)
 
         proc = subprocess.Popen(
             command_list,
@@ -51,12 +50,105 @@ class RealESRGANTask:
             m = pat.search(line)
             if m:
                 process_num = float(m.group(1))
-                self._progress_bar_queue.put((line, process_num))
+                self._progress_bar_queue.put((line, process_num / 100))
             else:
-                print(line)
                 self._progress_bar_queue.put((line, -1.0))
         proc.wait()
-        self._progress_bar_queue.put(('done',100.0))
+        self._progress_bar_queue.put(('done',1.0))
+
+    # 格式为gif时执行
+    def run_gif(self):
+        new_filename = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
+        m = re.search(r"-x(\d)", self._model)
+        scale = m.group(1)
+
+        if not self._output_path or self._output_path == '':
+            full_output_path = os.path.join(os.path.dirname(self._input_path),new_filename)
+        else:
+            full_output_path = os.path.join(self._output_path,new_filename)
+
+        src = Image.open(self._input_path)
+        frames, durations = [], []
+
+        tmp_folder = 'gif_frames'
+        tmp_plus_folder = 'gif_frames_plus'
+        os.makedirs(tmp_folder, exist_ok=True)
+        os.makedirs(tmp_plus_folder, exist_ok=True)
+
+        total = 0
+
+        for idx, frame in enumerate(ImageSequence.Iterator(src)):
+            img = frame.convert('RGBA').copy()
+            img.save(os.path.join(tmp_folder,f'frame_{idx:03d}.png'))
+            durations.append(frame.info.get('duration', 100))
+            total += 1
+        loop = src.info.get('loop', 0)
+
+        command_list = ['realesrgan-ncnn-vulkan.exe',
+                        '-i',
+                        os.path.abspath(tmp_folder),
+                        '-o',
+                        os.path.abspath(tmp_plus_folder),
+                        '-n',
+                        self._model,
+                        '-s',
+                        scale,
+                        '-j',
+                        '1:1:1']
+
+        proc = subprocess.Popen(
+            command_list,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True
+        )
+        pat = re.compile(r"(\d+\.\d+)%")
+        done = 0
+        for line in iter(proc.stdout.readline, ""):
+            m = pat.search(line)
+            if m:
+                process_num = float(m.group(1))
+                print(process_num)
+                if process_num == 0.0:
+                    done += 1
+                process_num = (done - 1 + process_num / 100) / total
+                self._progress_bar_queue.put((line, process_num))
+            else:
+                self._progress_bar_queue.put((line, -1.0))
+        proc.wait()
+        self._progress_bar_queue.put(('done', 1.0))
+
+        files = sorted(os.listdir(tmp_plus_folder))
+
+        tmp_files = []
+        for f in files:
+            if f.lower().endswith('.png'):
+                tmp_files.append(f)
+        files = tmp_files
+
+        for f in files:
+            with Image.open(os.path.join(tmp_plus_folder, f)) as img:
+                frames.append(img.convert("RGBA").copy())
+
+        frames[0].save(
+            full_output_path,
+            save_all=True,
+            append_images=frames[1:],
+            duration=durations,
+            loop=loop,
+            disposal=2,
+            optimize=False,
+        )
+
+        for name in os.listdir(tmp_folder):
+            path = os.path.join(tmp_folder, name)
+            if os.path.isfile(path):
+                os.remove(path)
+
+        for name in os.listdir(tmp_plus_folder):
+            path = os.path.join(tmp_plus_folder, name)
+            if os.path.isfile(path):
+                os.remove(path)
 
     @property
     def input_path(self):

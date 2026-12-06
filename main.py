@@ -1,4 +1,4 @@
-from gui import RealESRGANApp
+from ui import RealESRGANApp
 import customtkinter as ctk
 
 if __name__ == '__main__':

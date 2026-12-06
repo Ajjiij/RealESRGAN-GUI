@@ -224,23 +224,25 @@ class RealESRGANApp(ctk.CTk):
 
     def set_model(self, selected_model: str):
         self.realESRGANtask.model = selected_model
-        print(self.realESRGANtask.model)
-
-    def set_scale(self, _=None):
-        self.realESRGANtask.scale = self.select_scale_var.get()
-        print(self.realESRGANtask.scale)
 
     def start_task(self):
         if self.file_entry.get():
             if self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
                 self.show_warning()
-            else:
+            elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['jpg', 'jpeg', 'png', 'bmp']:
                 self.progress_bar.set(0)
                 t = threading.Thread(
                     target=self.realESRGANtask.run
                 )
                 t.start()
                 self.after(100,self.poll_process)
+            elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['gif']:
+                self.progress_bar.set(0)
+                t = threading.Thread(
+                    target=self.realESRGANtask.run_gif
+                )
+                t.start()
+                self.after(100, self.poll_process)
 
     def poll_process(self):
         finished = False
@@ -248,7 +250,7 @@ class RealESRGANApp(ctk.CTk):
             while True:
                 process_log, process_num = self.progress_bar_queue.get_nowait()
 
-                self.progress_bar.set(process_num / 100)
+                self.progress_bar.set(process_num)
                 self.update_idletasks()
 
                 if process_log == 'done':
