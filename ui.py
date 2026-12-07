@@ -3,6 +3,9 @@ import threading
 from queue import Queue, Empty
 import customtkinter as ctk
 from tkinter import filedialog
+
+import psutil
+
 from task import RealESRGANTask
 from tkinterdnd2 import TkinterDnD, DND_FILES
 import ctypes
@@ -19,6 +22,7 @@ class RealESRGANApp(ctk.CTk):
         self.output_path = ''
         self.model = ''
         self.scale = ''
+        self.worker_proc = None
         self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue)
 
         self.title('RealESRGAN GUI')
@@ -161,10 +165,24 @@ class RealESRGANApp(ctk.CTk):
 
         self.start_btn_frame.grid_columnconfigure(0, weight=1)
         self.start_btn_frame.grid_columnconfigure(1, weight=0)
+        self.start_btn_frame.grid_columnconfigure(2, weight=0)
+
+        # 暂停按钮
+        self.suspend_btn = ctk.CTkButton(self.start_btn_frame,
+                                         text='暂停',
+                                         text_color='black',
+                                         fg_color='#fff',
+                                         border_width=1,
+                                         width=100,
+                                         command=self.suspend
+                                         )
+
+        # 继续按钮
+        self.resume_btn = ctk.CTkButton(self.start_btn_frame, text='继续', width=100, command=self.resume)
 
         # 开始按钮
         self.start_btn = ctk.CTkButton(self.start_btn_frame, text='开始', width=100, command=self.start_task)
-        self.start_btn.grid(row=0, column=1,sticky='new', padx=50)
+        self.start_btn.grid(row=0, column=2,sticky='new', padx=(10,50))
 
         self.center_window()
 
@@ -227,6 +245,9 @@ class RealESRGANApp(ctk.CTk):
 
     def start_task(self):
         if self.file_entry.get():
+            self.start_btn.configure(state='disabled')
+            self.suspend_btn.grid(row=0, column=1,sticky='new')
+
             if self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
                 self.show_warning()
             elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['jpg', 'jpeg', 'png', 'bmp']:
@@ -235,6 +256,7 @@ class RealESRGANApp(ctk.CTk):
                     target=self.realESRGANtask.run
                 )
                 t.start()
+                self.check_thread(t)
                 self.after(100,self.poll_process)
             elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['gif']:
                 self.progress_bar.set(0)
@@ -242,33 +264,60 @@ class RealESRGANApp(ctk.CTk):
                     target=self.realESRGANtask.run_gif
                 )
                 t.start()
+                self.check_thread(t)
                 self.after(100, self.poll_process)
 
     def poll_process(self):
         finished = False
-        try:
-            while True:
+
+        for i in range(30):
+            try:
                 process_log, process_num = self.progress_bar_queue.get_nowait()
+            except Empty:
+                break
 
-                self.progress_bar.set(process_num)
-                self.update_idletasks()
+            self.progress_bar.set(process_num)
 
-                if process_log == 'done':
-                    self.logs_text.configure(state='normal')
-                    self.logs_text.insert("end", f"{process_num:.2f}%")
-                    self.logs_text.configure(state='disabled')
-                    self.logs_text.see("end")
-                    finished = True
-                    break
+            if process_log == '100.00%':
+                self.logs_text.configure(state='normal')
+                self.logs_text.insert("end", 'done')
+                self.logs_text.configure(state='disabled')
+                self.logs_text.see("end")
+                finished = True
+                break
 
+            if not process_log.strip().endswith('%'):
                 self.logs_text.configure(state='normal')
                 self.logs_text.insert("end", process_log)
                 self.logs_text.configure(state='disabled')
-                self.logs_text.see("end")
-        except Empty:
-            pass
+
+        if self.logs_text.get("1.0", "end").strip():
+            self.logs_text.see("end")
+        self.update_idletasks()
+
         if not finished:
-            self.after(100, self.poll_process)
+            self.after(50, self.poll_process)
 
     def show_warning(self):
         messagebox.showwarning(title="警告", message="仅支持图片文件", master=self)
+
+    def suspend(self):
+        self.worker_proc = psutil.Process(self.realESRGANtask.proc.pid)
+        if self.worker_proc and self.worker_proc.is_running():
+            self.worker_proc.suspend()
+        self.suspend_btn.grid_forget()
+        self.resume_btn.grid(row=0, column=1, sticky='new')
+
+    def resume(self):
+        self.worker_proc = psutil.Process(self.realESRGANtask.proc.pid)
+        if self.worker_proc and self.worker_proc.status() in psutil.STATUS_STOPPED:
+            self.worker_proc.resume()
+        self.resume_btn.grid_forget()
+        self.suspend_btn.grid(row=0, column=1, sticky='new')
+
+    def check_thread(self, t: threading.Thread):
+        if t.is_alive():
+            self.after(100, self.check_thread, t)
+        else:
+            self.start_btn.configure(state='normal')
+            self.suspend_btn.grid_forget()

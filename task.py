@@ -4,6 +4,7 @@ import subprocess
 from queue import Queue
 from typing import Tuple
 from PIL import Image, ImageSequence
+import psutil
 
 class RealESRGANTask:
 
@@ -13,6 +14,7 @@ class RealESRGANTask:
         self._model = model
         self._scale = scale
         self._progress_bar_queue = progress_bar_queue
+        self._proc = None
 
     def run(self):
 
@@ -44,6 +46,7 @@ class RealESRGANTask:
             stderr=subprocess.STDOUT,
             text=True
         )
+        self._proc = psutil.Process(proc.pid)
 
         pat = re.compile(r"(\d+\.\d+)%")
         for line in iter(proc.stdout.readline, ""):
@@ -54,7 +57,7 @@ class RealESRGANTask:
             else:
                 self._progress_bar_queue.put((line, -1.0))
         proc.wait()
-        self._progress_bar_queue.put(('done',1.0))
+        self._progress_bar_queue.put(('100.00%',1.0))
 
     # 格式为gif时执行
     def run_gif(self):
@@ -102,13 +105,13 @@ class RealESRGANTask:
             stderr=subprocess.STDOUT,
             text=True
         )
+        self._proc = psutil.Process(proc.pid)
         pat = re.compile(r"(\d+\.\d+)%")
         done = 0
         for line in iter(proc.stdout.readline, ""):
             m = pat.search(line)
             if m:
                 process_num = float(m.group(1))
-                print(process_num)
                 if process_num == 0.0:
                     done += 1
                 process_num = (done - 1 + process_num / 100) / total
@@ -116,7 +119,7 @@ class RealESRGANTask:
             else:
                 self._progress_bar_queue.put((line, -1.0))
         proc.wait()
-        self._progress_bar_queue.put(('done', 1.0))
+        self._progress_bar_queue.put(('100.00%', 1.0))
 
         files = sorted(os.listdir(tmp_plus_folder))
 
@@ -181,3 +184,7 @@ class RealESRGANTask:
     @scale.setter
     def scale(self, new_scale: str):
         self._scale = new_scale
+
+    @property
+    def proc(self):
+        return self._proc
