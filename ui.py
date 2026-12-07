@@ -23,6 +23,7 @@ class RealESRGANApp(ctk.CTk):
         self.model = ''
         self.scale = ''
         self.worker_proc = None
+        self.paused = False
         self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue)
 
         self.title('RealESRGAN GUI')
@@ -302,16 +303,16 @@ class RealESRGANApp(ctk.CTk):
         messagebox.showwarning(title="警告", message="仅支持图片文件", master=self)
 
     def suspend(self):
-        self.worker_proc = psutil.Process(self.realESRGANtask.proc.pid)
-        if self.worker_proc and self.worker_proc.is_running():
-            self.worker_proc.suspend()
+        if not self.paused:
+            self.realESRGANtask.proc.suspend()
+            self.paused = True
         self.suspend_btn.grid_forget()
         self.resume_btn.grid(row=0, column=1, sticky='new')
 
     def resume(self):
-        self.worker_proc = psutil.Process(self.realESRGANtask.proc.pid)
-        if self.worker_proc and self.worker_proc.status() in psutil.STATUS_STOPPED:
-            self.worker_proc.resume()
+        if self.paused:
+            self.realESRGANtask.proc.resume()
+            self.paused = False
         self.resume_btn.grid_forget()
         self.suspend_btn.grid(row=0, column=1, sticky='new')
 
