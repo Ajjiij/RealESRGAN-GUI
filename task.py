@@ -16,7 +16,7 @@ class RealESRGANTask:
         self._progress_bar_queue = progress_bar_queue
         self._proc = None
 
-    def run(self):
+    def run_single(self):
 
         new_filename = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
         m = re.search(r"-x(\d)", self._model)
@@ -152,6 +152,51 @@ class RealESRGANTask:
             path = os.path.join(tmp_plus_folder, name)
             if os.path.isfile(path):
                 os.remove(path)
+
+    def run_batch(self):
+        new_dirname = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
+        m = re.search(r"-x(\d)", self._model)
+        scale = m.group(1)
+
+        if not self._output_path or self._output_path == '':
+            full_output_path = os.path.join(os.path.dirname(self._input_path),new_dirname)
+        else:
+            full_output_path = os.path.join(self._output_path,new_dirname)
+
+        command_list = ['realesrgan-ncnn-vulkan.exe',
+                        '-i',
+                        self._input_path,
+                        '-o',
+                        full_output_path,
+                        '-n',
+                        self._model,
+                        '-s',
+                        scale,
+                        '-j',
+                        '1:1:1']
+
+        os.makedirs(full_output_path, exist_ok=True)
+
+        proc = subprocess.Popen(
+            command_list,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True
+        )
+
+        self._proc = psutil.Process(proc.pid)
+
+        pat = re.compile(r"(\d+\.\d+)%")
+        for line in iter(proc.stdout.readline, ""):
+            m = pat.search(line)
+            if m:
+                process_num = float(m.group(1))
+                self._progress_bar_queue.put((line, process_num / 100))
+            else:
+                self._progress_bar_queue.put((line, -1.0))
+        proc.wait()
+        self._progress_bar_queue.put(('100.00%', 1.0))
+
 
     @property
     def input_path(self):

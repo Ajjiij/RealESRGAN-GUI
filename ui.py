@@ -3,9 +3,6 @@ import threading
 from queue import Queue, Empty
 import customtkinter as ctk
 from tkinter import filedialog
-
-import psutil
-
 from task import RealESRGANTask
 from tkinterdnd2 import TkinterDnD, DND_FILES
 import ctypes
@@ -205,7 +202,7 @@ class RealESRGANApp(ctk.CTk):
 
         self.deiconify()
 
-        # 拖拽
+    # 拖拽
     def on_drop(self,event):
         file = self.tk.splitlist(event.data)
         self.file_entry.delete(0, 'end')
@@ -248,17 +245,27 @@ class RealESRGANApp(ctk.CTk):
         if self.file_entry.get():
             self.start_btn.configure(state='disabled')
             self.suspend_btn.grid(row=0, column=1,sticky='new')
+            if os.path.isdir(self.file_entry.get()):
+                self.progress_bar.set(0)
+                t = threading.Thread(
+                    target=self.realESRGANtask.run_batch
+                )
+                t.start()
+                self.check_thread(t)
+                self.after(100, self.poll_process)
 
-            if self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
+            elif self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
                 self.show_warning()
+
             elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['jpg', 'jpeg', 'png', 'bmp']:
                 self.progress_bar.set(0)
                 t = threading.Thread(
-                    target=self.realESRGANtask.run
+                    target=self.realESRGANtask.run_single
                 )
                 t.start()
                 self.check_thread(t)
                 self.after(100,self.poll_process)
+
             elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['gif']:
                 self.progress_bar.set(0)
                 t = threading.Thread(
