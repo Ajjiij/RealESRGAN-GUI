@@ -9,12 +9,14 @@ import ctypes
 from ctypes import wintypes
 import ctkmessagebox3 as messagebox
 from tab_bar import TabBar
+from i18n import I18N
 
 class RealESRGANApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
 
+        self.i18n = I18N('zh_CN')
         self.progress_bar_queue = Queue()
         self.input_path = ''
         self.output_path = ''
@@ -22,7 +24,6 @@ class RealESRGANApp(ctk.CTk):
         self.scale = ''
         self.worker_proc = None
         self.paused = False
-        self.language = '中文'
         self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue)
 
         self.title('RealESRGAN GUI')
@@ -35,23 +36,26 @@ class RealESRGANApp(ctk.CTk):
         self.grid_columnconfigure(0, weight=1)
 
         self.tabview = TabBar(self)
-        self.tabview.grid(row=0, column=0, sticky="nsew")
+        self.tabview.grid(row=0, column=0, sticky='nsew')
 
-        upscale_tab = self.tabview.add("放大")
+        upscale_tab = self.tabview.add('Upscale')
+        self.i18n.bind(self.tabview.buttons['Upscale'], 'Upscale')
         upscale_tab.grid_columnconfigure(0, weight=1)
         upscale_tab.grid_rowconfigure(0, weight=1)
 
-        settings_tab = self.tabview.add("设置")
+        settings_tab = self.tabview.add('Settings')
+        self.i18n.bind(self.tabview.buttons['Settings'], 'Settings')
         settings_tab.grid_columnconfigure(0, weight=1)
         settings_tab.grid_rowconfigure(0, weight=1)
 
-        about_tab = self.tabview.add("关于")
+        about_tab = self.tabview.add('About')
+        self.i18n.bind(self.tabview.buttons['About'], 'About')
         about_tab.grid_columnconfigure(0, weight=1)
         about_tab.grid_rowconfigure(0, weight=1)
 
         # 可直接拖拽文件的子容器
         self.upscale_main_frame = ctk.CTkFrame(upscale_tab, fg_color='#ffffff')
-        self.upscale_main_frame.grid(row=0, column=0, sticky="nsew")
+        self.upscale_main_frame.grid(row=0, column=0, sticky='nsew')
 
         self.upscale_main_frame.drop_target_register(DND_FILES)
         self.upscale_main_frame.dnd_bind('<<Drop>>', self.on_drop)
@@ -68,15 +72,18 @@ class RealESRGANApp(ctk.CTk):
         self.input_file_frame.grid_columnconfigure(2, weight=0)
 
         # 输入：
-        self.input_file_label = ctk.CTkLabel(self.input_file_frame, text='输入:', font=("Microsoft YaHei", 14))
-        self.input_file_label.grid(row=0, column=0, sticky="nw", padx=(30,10))
+        self.input_file_label = ctk.CTkLabel(self.input_file_frame, text=self.i18n.t('Input'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.i18n.bind(self.input_file_label, 'Input', attr='text')
+        self.input_file_label.grid(row=0, column=0, sticky='nw', padx=(30,0))
 
         # 文件路径
-        self.file_entry = ctk.CTkEntry(self.input_file_frame, placeholder_text='选择文件')
-        self.file_entry.grid(row=0, column=1, sticky="new")
+        self.file_entry = ctk.CTkEntry(self.input_file_frame, placeholder_text=self.i18n.t('SelectFile'))
+        self.i18n.bind(self.file_entry, 'SelectFile', attr='placeholder_text')
+        self.file_entry.grid(row=0, column=1, sticky='new')
 
         # 浏览文件按钮
-        self.select_file_btn = ctk.CTkButton(self.input_file_frame, text='浏览...', width=90, command=self.on_click)
+        self.select_file_btn = ctk.CTkButton(self.input_file_frame, text=self.i18n.t('Browse'), width=90, command=self.on_click)
+        self.i18n.bind(self.select_file_btn, 'Browse', attr='text')
         self.select_file_btn.grid(row=0, column=2, padx=(25, 50))
 
         # 保存路径和浏览路径按钮字容器
@@ -88,15 +95,18 @@ class RealESRGANApp(ctk.CTk):
         self.output_file_frame.grid_columnconfigure(2, weight=0)
 
         # 输出：
-        self.output_file_label = ctk.CTkLabel(self.output_file_frame, text='输出:', font=("Microsoft YaHei", 14))
-        self.output_file_label.grid(row=0, column=0, sticky="nw", padx=(30,10))
+        self.output_file_label = ctk.CTkLabel(self.output_file_frame, text=self.i18n.t('Output'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.i18n.bind(self.output_file_label, 'Output', attr='text')
+        self.output_file_label.grid(row=0, column=0, sticky='nw', padx=(30,0))
 
         # 保存路径
-        self.save_entry = ctk.CTkEntry(self.output_file_frame, placeholder_text='选择保存位置')
-        self.save_entry.grid(row=0, column=1, sticky="new")
+        self.save_entry = ctk.CTkEntry(self.output_file_frame, placeholder_text=self.i18n.t('SelectSaveLocation'))
+        self.i18n.bind(self.save_entry, 'SelectSaveLocation', attr='placeholder_text')
+        self.save_entry.grid(row=0, column=1, sticky='new')
 
         # 保存按钮
-        self.save_btn = ctk.CTkButton(self.output_file_frame, text='浏览...', width=90, command=self.select_output_path)
+        self.save_btn = ctk.CTkButton(self.output_file_frame, text=self.i18n.t('Browse'), width=90, command=self.select_output_path)
+        self.i18n.bind(self.save_btn, 'Browse', attr='text')
         self.save_btn.grid(row=0, column=2, padx=(25, 50))
 
         # 模型选择下拉框、后缀名容器
@@ -107,8 +117,9 @@ class RealESRGANApp(ctk.CTk):
         self.models_extension_frame.grid_columnconfigure(1, weight=1)
 
         # 模型：
-        self.models_label = ctk.CTkLabel(self.models_extension_frame, text='模型:', font=("Microsoft YaHei", 14))
-        self.models_label.grid(row=0, column=0, sticky="nw", padx=(30, 10))
+        self.models_label = ctk.CTkLabel(self.models_extension_frame, text=self.i18n.t('Model'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.i18n.bind(self.models_label, 'Model', attr='text')
+        self.models_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
 
         # 模型选择下拉框
         self.models = self.get_models_list()
@@ -132,15 +143,16 @@ class RealESRGANApp(ctk.CTk):
         self.progress_bar_frame.grid_columnconfigure(1, weight=1)
 
         # 进度：
-        self.progress_label = ctk.CTkLabel(self.progress_bar_frame, text='进度:', font=("Microsoft YaHei", 14))
-        self.progress_label.grid(row=0, column=0, sticky="nw", padx=(30, 10))
+        self.progress_label = ctk.CTkLabel(self.progress_bar_frame, text=self.i18n.t('Progress'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.i18n.bind(self.progress_label, 'Progress', attr='text')
+        self.progress_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
 
         # 进度条：
         self.progress_bar = ctk.CTkProgressBar(
             self.progress_bar_frame,
-            mode="determinate",
-            progress_color="#0081f2",
-            fg_color="#ffffff",
+            mode='determinate',
+            progress_color='#0081f2',
+            fg_color='#ffffff',
             height=20,
             border_width=1,
             corner_radius=2
@@ -161,10 +173,10 @@ class RealESRGANApp(ctk.CTk):
             width=500,
             height=150,
             corner_radius=10,
-            text_color="black",
+            text_color='black',
             fg_color='gray92',
-            font=("Microsoft YaHei", 13),
-            wrap="word",
+            font=('Microsoft YaHei', 13),
+            wrap='word',
             state='disabled'
         )
         self.logs_text.grid(row=0, column=0, sticky='nsew', padx=(40, 40))
@@ -179,19 +191,22 @@ class RealESRGANApp(ctk.CTk):
 
         # 暂停按钮
         self.suspend_btn = ctk.CTkButton(self.start_btn_frame,
-                                         text='暂停',
+                                         text=self.i18n.t('Suspend'),
                                          text_color='black',
                                          fg_color='#fff',
                                          border_width=1,
                                          width=100,
                                          command=self.suspend
                                          )
+        self.i18n.bind(self.suspend_btn, 'Suspend', attr='text')
 
         # 继续按钮
-        self.resume_btn = ctk.CTkButton(self.start_btn_frame, text='继续', width=100, command=self.resume)
+        self.resume_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Resume'), width=100, command=self.resume)
+        self.i18n.bind(self.resume_btn, 'Resume', attr='text')
 
         # 开始按钮
-        self.start_btn = ctk.CTkButton(self.start_btn_frame, text='开始', width=100, command=self.start_task)
+        self.start_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Start'), width=100, command=self.start_task)
+        self.i18n.bind(self.start_btn, 'Start', attr='text')
         self.start_btn.grid(row=0, column=2,sticky='new', padx=(10,50))
 
         # ================================================
@@ -220,11 +235,15 @@ class RealESRGANApp(ctk.CTk):
         self.languages_option_menu.set(self.languages[0])
         self.languages_option_menu.grid(row=0, column=1, sticky='nw', padx=50, pady=20)
 
-        self.tabview.select("放大")
+        self.tabview.select('Upscale')
         self.center_window()
 
     def set_language(self, selected_language: str):
-        self.realESRGANtask.language = selected_language
+        if selected_language == '中文':
+            self.i18n.load('zh_CN')
+        elif selected_language == 'English':
+            self.i18n.load('en_US')
+
 
     def center_window(self):
         self.withdraw()
@@ -349,7 +368,7 @@ class RealESRGANApp(ctk.CTk):
             self.after(50, self.poll_process)
 
     def show_warning(self):
-        messagebox.showwarning(title="警告", message="仅支持图片文件", master=None)
+        messagebox.showwarning(title=self.i18n.t('WarningTitle'), message=self.i18n.t('WarningMessage'), master=self)
 
     def suspend(self):
         if not self.paused:

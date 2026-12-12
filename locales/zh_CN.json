@@ -1,0 +1,17 @@
+{
+  "Upscale": "放大",
+  "Settings": "设置",
+  "About": "关于",
+  "Input": "输入:",
+  "SelectFile": "选择文件",
+  "Browse": "浏览...",
+  "Output": "输出:",
+  "SelectSaveLocation": "选择保存位置",
+  "Model": "模型:",
+  "Progress": "进度:",
+  "Suspend": "暂停",
+  "Resume": "继续",
+  "Start": "开始",
+  "WarningTitle": "警告",
+  "WarningMessage": "仅支持图片文件"
+}

@@ -1,0 +1,17 @@
+{
+  "Upscale": "Upscale",
+  "Settings": "Settings",
+  "About": "About",
+  "Input": "Input:",
+  "SelectFile": "Select file",
+  "Browse": "Browse...",
+  "Output": "Output:",
+  "SelectSaveLocation": "Select save location",
+  "Model": "Model:",
+  "Progress": "Progress:",
+  "Suspend": "Suspend",
+  "Resume": "Resume",
+  "Start": "Start",
+  "WarningTitle": "Warning",
+  "WarningMessage": "Only image files are supported"
+}
