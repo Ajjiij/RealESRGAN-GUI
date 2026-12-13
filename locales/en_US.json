@@ -13,5 +13,9 @@
   "Resume": "Resume",
   "Start": "Start",
   "WarningTitle": "Warning",
-  "WarningMessage": "Only image files are supported"
+  "WarningMessage": "Only image files are supported",
+  "ImageFiles": "Image Files",
+  "JPEGImage": "JPEG Image",
+  "PNGImage": "PNG Image",
+  "AllFiles": "All Files"
 }

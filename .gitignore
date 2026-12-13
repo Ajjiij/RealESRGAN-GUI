@@ -1,0 +1,24 @@
+# Python 生成物
+__pycache__/
+*.py[cod]
+
+# 虚拟环境
+.venv/
+
+# 本地配置（语言、模型等用户偏好）
+config.json
+
+# 临时帧目录（跑 GIF 时生成）
+gif_frames/
+gif_frames_plus/
+
+# 运行产物
+realesr-*.png
+realesr-*.gif
+
+# 体积大的二进制（另发，别进 Git）
+models/
+realesrgan-ncnn-vulkan.exe
+
+# IDE 本地文件
+.idea/

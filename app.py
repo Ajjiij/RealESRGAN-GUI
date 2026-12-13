@@ -10,13 +10,18 @@ from ctypes import wintypes
 import ctkmessagebox3 as messagebox
 from tab_bar import TabBar
 from i18n import I18N
+from config import load_config, save_config
+
+_LANG_LABEL = {"zh_CN": "简体中文", "en_US": "English"}
+_LABEL_LANG = {"简体中文": "zh_CN", "English": "en_US"}
 
 class RealESRGANApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
 
-        self.i18n = I18N('zh_CN')
+        self.config = load_config()
+        self.i18n = I18N(self.config.get("language", "zh_CN"))
         self.progress_bar_queue = Queue()
         self.input_path = ''
         self.output_path = ''
@@ -24,10 +29,11 @@ class RealESRGANApp(ctk.CTk):
         self.scale = ''
         self.worker_proc = None
         self.paused = False
+        self.languages = ['简体中文', 'English']
         self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue)
 
         self.title('RealESRGAN GUI')
-        self.width = 550
+        self.width = 500
         self.height = 500
 
         TkinterDnD.require(self)
@@ -222,8 +228,7 @@ class RealESRGANApp(ctk.CTk):
         self.language_frame.grid(row=0, column=0, sticky='nsew', pady=(20, 0))
 
         # 语言选择下拉框
-        self.languages = ['中文', 'English']
-        self.select_language_var = ctk.StringVar(value=self.languages[0])
+        self.select_language_var = ctk.StringVar(value=_LANG_LABEL[self.i18n.lang])
         self.languages_option_menu = ctk.CTkOptionMenu(
             self.language_frame,
             values=self.languages,
@@ -232,18 +237,21 @@ class RealESRGANApp(ctk.CTk):
             corner_radius=5,
             command=self.set_language,
         )
-        self.languages_option_menu.set(self.languages[0])
         self.languages_option_menu.grid(row=0, column=1, sticky='nw', padx=50, pady=20)
 
         self.tabview.select('Upscale')
         self.center_window()
 
     def set_language(self, selected_language: str):
-        if selected_language == '中文':
-            self.i18n.load('zh_CN')
-        elif selected_language == 'English':
-            self.i18n.load('en_US')
-
+        # if selected_language == '简体中文':
+        #     self.i18n.load('zh_CN')
+        # elif selected_language == 'English':
+        #     self.i18n.load('en_US')
+        lang = _LABEL_LANG.get(selected_language)
+        if not lang or lang == self.i18n.lang:
+            return
+        self.i18n.load(lang)
+        save_config(language=lang)
 
     def center_window(self):
         self.withdraw()
@@ -273,12 +281,12 @@ class RealESRGANApp(ctk.CTk):
     # 点击
     def on_click(self):
         self.input_path = filedialog.askopenfilename(
-            title='选择文件',
+            title=self.i18n.t('SelectFile'),
             filetypes=[
-                ('图片文件', '*.jpg *.jpeg *.png *.bmp *.gif'),
-                ('JPEG 图片', '*.jpg *.jpeg'),
-                ('PNG 图片', '*.png'),
-                ('所有文件', '*.*')
+                (self.i18n.t('ImageFiles'), '*.jpg *.jpeg *.png *.gif'),
+                (self.i18n.t('JPEGImage'), '*.jpg *.jpeg'),
+                (self.i18n.t('PNGImage'), '*.png'),
+                (self.i18n.t('AllFiles'), '*.*')
             ]
         )
         if self.input_path:
@@ -287,7 +295,7 @@ class RealESRGANApp(ctk.CTk):
             self.realESRGANtask.input_path = self.input_path
 
     def select_output_path(self):
-        self.output_path = filedialog.askdirectory(title='请选择保存路径')
+        self.output_path = filedialog.askdirectory(title=self.i18n.t('SelectSaveLocation'))
         self.save_entry.delete(0, 'end')
         self.save_entry.insert(0, self.output_path)
         self.realESRGANtask.output_path = self.output_path
