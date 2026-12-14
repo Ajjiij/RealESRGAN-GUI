@@ -17,5 +17,9 @@
   "ImageFiles": "图片文件",
   "JPEGImage": "JPEG 图片",
   "PNGImage": "PNG 图片",
-  "AllFiles": "所有文件"
+  "WebpImage": "WEBP 图片",
+  "GIFImage": "GIF 图片",
+  "AllFiles": "所有文件",
+  "OriginalFormat": "原格式",
+  "Format": "格式："
 }

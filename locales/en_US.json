@@ -17,5 +17,9 @@
   "ImageFiles": "Image Files",
   "JPEGImage": "JPEG Image",
   "PNGImage": "PNG Image",
-  "AllFiles": "All Files"
+  "WebpImage": "WEBP Image",
+  "GIFImage": "GIF Image",
+  "AllFiles": "All Files",
+  "OriginalFormat": "Original Format",
+  "Format": "Format:"
 }

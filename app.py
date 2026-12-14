@@ -21,19 +21,20 @@ class RealESRGANApp(ctk.CTk):
         super().__init__()
 
         self.config = load_config()
-        self.i18n = I18N(self.config.get("language", "zh_CN"))
+        self.i18n = I18N(self.config.get('language', 'zh_CN'))
         self.progress_bar_queue = Queue()
         self.input_path = ''
         self.output_path = ''
-        self.model = self.config.get("model", "realesr-animevideov3-x2")
+        self.model = self.config.get('model', 'realesr-animevideov3-x2')
         self.scale = ''
+        self.output_format = 'auto'
         self.worker_proc = None
         self.paused = False
         self.languages = ['简体中文', 'English']
-        self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue)
+        self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue, self.output_format)
 
         self.title('RealESRGAN GUI')
-        self.width = 500
+        self.width = 620
         self.height = 500
 
         TkinterDnD.require(self)
@@ -115,15 +116,19 @@ class RealESRGANApp(ctk.CTk):
         self.i18n.bind(self.save_btn, 'Browse', attr='text')
         self.save_btn.grid(row=0, column=2, padx=(25, 50))
 
-        # 模型选择下拉框、后缀名容器
-        self.models_extension_frame = ctk.CTkFrame(self.upscale_main_frame, fg_color='transparent')
-        self.models_extension_frame.grid(row=2, column=0, sticky='nsew', pady=(20, 0))
+        # 模型选择下拉框、文件格式容器
+        self.models_format_frame = ctk.CTkFrame(self.upscale_main_frame, fg_color='transparent')
+        self.models_format_frame.grid(row=2, column=0, sticky='nsew', pady=(20, 0))
 
-        self.models_extension_frame.grid_columnconfigure(0, weight=0)
-        self.models_extension_frame.grid_columnconfigure(1, weight=1)
+        self.models_format_frame.grid_columnconfigure(0, weight=0)
+        self.models_format_frame.grid_columnconfigure(5, weight=1)
 
         # 模型：
-        self.models_label = ctk.CTkLabel(self.models_extension_frame, text=self.i18n.t('Model'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.models_label = ctk.CTkLabel(self.models_format_frame,
+                                         text=self.i18n.t('Model'),
+                                         font=('Microsoft YaHei', 14),
+                                         width=60,
+                                         anchor='w')
         self.i18n.bind(self.models_label, 'Model', attr='text')
         self.models_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
 
@@ -131,14 +136,77 @@ class RealESRGANApp(ctk.CTk):
         self.models = self.get_models_list()
         self.select_model_var = ctk.StringVar(value=self.model)
         self.models_option_menu = ctk.CTkOptionMenu(
-            self.models_extension_frame,
+            self.models_format_frame,
             values=self.models,
             variable=self.select_model_var,
             command=self.set_model,
         )
-        self.models_option_menu.grid(row=0, column=1, sticky='nw')
+        self.models_option_menu.grid(row=0, column=1, sticky='nw', padx=(0,20))
 
         self.set_model(self.select_model_var.get())
+
+        # 格式：
+        self.format_label = ctk.CTkLabel(self.models_format_frame,
+                                         text=self.i18n.t('Format'),
+                                         font=('Microsoft YaHei', 14),
+                                         width=20,
+                                         anchor='w')
+        self.i18n.bind(self.format_label, 'Format', attr='text')
+        self.format_label.grid(row=0, column=2, sticky='nw', padx=(10, 0))
+
+        # 选择输出文件格式
+        self.format_var = ctk.StringVar(value='auto')
+
+        self.original_radio = ctk.CTkRadioButton(
+            self.models_format_frame,
+            text=self.i18n.t('OriginalFormat'),
+            width=70,
+            variable=self.format_var,
+            value='auto',
+            command=self.set_format
+        )
+        self.i18n.bind(self.original_radio, 'OriginalFormat', attr='text')
+        self.original_radio.grid(row=0, column=3, sticky='nw')
+
+        self.png_radio = ctk.CTkRadioButton(
+            self.models_format_frame,
+            text='PNG',
+            width=70,
+            variable=self.format_var,
+            value='png',
+            command=self.set_format
+        )
+        self.png_radio.grid(row=0, column=4, sticky='nw', padx=(10, 0))
+
+        self.jpg_radio = ctk.CTkRadioButton(
+            self.models_format_frame,
+            text='JPG',
+            width=70,
+            variable=self.format_var,
+            value='jpg',
+            command=self.set_format
+        )
+        self.jpg_radio.grid(row=0, column=5, sticky='nw', padx=(10, 0))
+
+        self.webp_radio = ctk.CTkRadioButton(
+            self.models_format_frame,
+            text='WEBP',
+            width=70,
+            variable=self.format_var,
+            value='webp',
+            command=self.set_format
+        )
+        self.webp_radio.grid(row=1, column=3, sticky='nw')
+
+        self.gif_radio = ctk.CTkRadioButton(
+            self.models_format_frame,
+            text="GIF",
+            width=70,
+            variable=self.format_var,
+            value='gif',
+            command=self.set_format
+        )
+        self.gif_radio.grid(row=1, column=4, sticky='nw', padx=(10, 0))
 
         # 进度条子容器
         self.progress_bar_frame = ctk.CTkFrame(self.upscale_main_frame, fg_color='transparent')
@@ -148,7 +216,13 @@ class RealESRGANApp(ctk.CTk):
         self.progress_bar_frame.grid_columnconfigure(1, weight=1)
 
         # 进度：
-        self.progress_label = ctk.CTkLabel(self.progress_bar_frame, text=self.i18n.t('Progress'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.progress_label = ctk.CTkLabel(
+            self.progress_bar_frame,
+            text=self.i18n.t('Progress'),
+            font=('Microsoft YaHei', 14),
+            width=60,
+            anchor="w"
+        )
         self.i18n.bind(self.progress_label, 'Progress', attr='text')
         self.progress_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
 
@@ -195,14 +269,15 @@ class RealESRGANApp(ctk.CTk):
         self.start_btn_frame.grid_columnconfigure(2, weight=0)
 
         # 暂停按钮
-        self.suspend_btn = ctk.CTkButton(self.start_btn_frame,
-                                         text=self.i18n.t('Suspend'),
-                                         text_color='black',
-                                         fg_color='#fff',
-                                         border_width=1,
-                                         width=100,
-                                         command=self.suspend
-                                         )
+        self.suspend_btn = ctk.CTkButton(
+            self.start_btn_frame,
+            text=self.i18n.t('Suspend'),
+            text_color='black',
+            fg_color='#fff',
+            border_width=1,
+            width=100,
+            command=self.suspend
+        )
         self.i18n.bind(self.suspend_btn, 'Suspend', attr='text')
 
         # 继续按钮
@@ -241,6 +316,11 @@ class RealESRGANApp(ctk.CTk):
         self.tabview.select('Upscale')
         self.center_window()
 
+    def set_format(self):
+        fmt = self.format_var.get()
+        self.output_format = fmt
+        self.realESRGANtask.output_format = fmt
+
     def set_language(self, selected_language: str):
         lang = _LABEL_LANG.get(selected_language)
         if not lang or lang == self.i18n.lang:
@@ -278,9 +358,11 @@ class RealESRGANApp(ctk.CTk):
         self.input_path = filedialog.askopenfilename(
             title=self.i18n.t('SelectFile'),
             filetypes=[
-                (self.i18n.t('ImageFiles'), '*.jpg *.jpeg *.png *.gif'),
+                (self.i18n.t('ImageFiles'), '*.jpg *.jpeg *.png *.bmp *.webp *.gif'),
                 (self.i18n.t('JPEGImage'), '*.jpg *.jpeg'),
                 (self.i18n.t('PNGImage'), '*.png'),
+                (self.i18n.t('WEBPImage'), '*.webp'),
+                (self.i18n.t('GIFImage'), '*.gif'),
                 (self.i18n.t('AllFiles'), '*.*')
             ]
         )
@@ -308,6 +390,10 @@ class RealESRGANApp(ctk.CTk):
 
     def start_task(self):
         if self.file_entry.get():
+            if self.file_entry.get().split('/')[-1].split('.')[-1].lower() not in ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif']:
+                self.show_warning()
+                return
+
             self.start_btn.configure(state='disabled')
             self.suspend_btn.grid(row=0, column=1,sticky='new')
             if os.path.isdir(self.file_entry.get()):
@@ -319,26 +405,14 @@ class RealESRGANApp(ctk.CTk):
                 self.check_thread(t)
                 self.after(100, self.poll_process)
 
-            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() not in ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif']:
-                self.show_warning()
-
-            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() in ['jpg', 'jpeg', 'png', 'bmp', 'webp']:
+            else:
                 self.progress_bar.set(0)
                 t = threading.Thread(
-                    target=self.realESRGANtask.run_single
+                    target=self.realESRGANtask.run
                 )
                 t.start()
                 self.check_thread(t)
                 self.after(100,self.poll_process)
-
-            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() in ['gif']:
-                self.progress_bar.set(0)
-                t = threading.Thread(
-                    target=self.realESRGANtask.run_gif
-                )
-                t.start()
-                self.check_thread(t)
-                self.after(100, self.poll_process)
 
     def poll_process(self):
         finished = False

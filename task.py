@@ -8,17 +8,44 @@ import psutil
 
 class RealESRGANTask:
 
-    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[Tuple[str,float]]):
+    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[Tuple[str,float]], output_format: str):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
         self._scale = scale
         self._progress_bar_queue = progress_bar_queue
         self._proc = None
+        self._output_format = output_format
 
-    def run_single(self):
+    def _output_ext(self) -> str:
+        input_ext = os.path.splitext(self._input_path)[1].lstrip('.').lower()
+        fmt = self._output_format
 
-        new_filename = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
+        if fmt == 'auto':
+            ext = input_ext
+        else:
+            ext = fmt
+
+        return ext
+
+    def _is_animated(self) -> bool:
+        with Image.open(self._input_path) as img:
+            return getattr(img, "is_animated", False) and img.n_frames > 1
+
+    def run(self):
+        # 批量操作
+        if os.path.isdir(self._input_path):
+            return self.run_batch()
+        ext = self._output_ext()
+        # 输出格式选为gif、webp并且是动画图片时执行_run_animation
+        if ext in ('gif', 'webp') and self._is_animated():
+            return self._run_animation(ext)
+        # 非动画图片执行_run_single
+        return self._run_single(ext)
+
+    def _run_single(self, ext: str):
+
+        new_filename = self._model + '-' + self._scale + 'x' + os.path.splitext(os.path.basename(self._input_path))[0] + '.' + ext
         m = re.search(r"-x(\d)", self._model)
         scale = m.group(1)
 
@@ -27,41 +54,72 @@ class RealESRGANTask:
         else:
             full_output_path = os.path.join(self._output_path,new_filename)
 
-        # 统一斜杠格式
-        # full_output_path = os.path.normpath(full_output_path)
+        if ext == "gif":
+            tmp = full_output_path[:-4] + ".tmp.png"
+            command_list = ['realesrgan-ncnn-vulkan.exe',
+                            '-i',
+                            self._input_path,
+                            '-o',
+                            tmp,
+                            '-n',
+                            self._model,
+                            '-s',
+                            scale]
 
-        command_list = ['realesrgan-ncnn-vulkan.exe',
-                        '-i',
-                        self._input_path,
-                        '-o',
-                        full_output_path,
-                        '-n',
-                        self._model,
-                        '-s',
-                        scale]
+            proc = subprocess.Popen(
+                command_list,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True
+            )
+            self._proc = psutil.Process(proc.pid)
 
-        proc = subprocess.Popen(
-            command_list,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True
-        )
-        self._proc = psutil.Process(proc.pid)
+            pat = re.compile(r"(\d+\.\d+)%")
+            for line in iter(proc.stdout.readline, ""):
+                m = pat.search(line)
+                if m:
+                    process_num = float(m.group(1))
+                    self._progress_bar_queue.put((line, process_num / 100))
+                else:
+                    self._progress_bar_queue.put((line, -1.0))
+            proc.wait()
+            Image.open(tmp).convert("RGB").save(full_output_path, save_all=False)
+            os.remove(tmp)
+            self._progress_bar_queue.put(('100.00%', 1.0))
+        else:
+            command_list = ['realesrgan-ncnn-vulkan.exe',
+                            '-i',
+                            self._input_path,
+                            '-o',
+                            full_output_path,
+                            '-n',
+                            self._model,
+                            '-s',
+                            scale]
 
-        pat = re.compile(r"(\d+\.\d+)%")
-        for line in iter(proc.stdout.readline, ""):
-            m = pat.search(line)
-            if m:
-                process_num = float(m.group(1))
-                self._progress_bar_queue.put((line, process_num / 100))
-            else:
-                self._progress_bar_queue.put((line, -1.0))
-        proc.wait()
-        self._progress_bar_queue.put(('100.00%',1.0))
+            proc = subprocess.Popen(
+                command_list,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True
+            )
+            self._proc = psutil.Process(proc.pid)
+
+            pat = re.compile(r"(\d+\.\d+)%")
+            for line in iter(proc.stdout.readline, ""):
+                m = pat.search(line)
+                if m:
+                    process_num = float(m.group(1))
+                    self._progress_bar_queue.put((line, process_num / 100))
+                else:
+                    self._progress_bar_queue.put((line, -1.0))
+            proc.wait()
+            self._progress_bar_queue.put(('100.00%', 1.0))
 
     # 格式为gif时执行
-    def run_gif(self):
-        new_filename = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
+    def _run_animation(self, ext: str):
+
+        new_filename = self._model + '-' + self._scale + 'x' + os.path.splitext(os.path.basename(self._input_path))[0] + '.' + ext
         m = re.search(r"-x(\d)", self._model)
         scale = m.group(1)
 
@@ -83,7 +141,7 @@ class RealESRGANTask:
         for idx, frame in enumerate(ImageSequence.Iterator(src)):
             img = frame.convert('RGBA').copy()
             img.save(os.path.join(tmp_folder,f'frame_{idx:03d}.png'))
-            durations.append(frame.info.get('duration', 100))
+            durations.append(frame.info.get('duration') or 100)
             total += 1
         loop = src.info.get('loop', 0)
 
@@ -119,7 +177,6 @@ class RealESRGANTask:
             else:
                 self._progress_bar_queue.put((line, -1.0))
         proc.wait()
-        self._progress_bar_queue.put(('100.00%', 1.0))
 
         files = sorted(os.listdir(tmp_plus_folder))
 
@@ -133,15 +190,28 @@ class RealESRGANTask:
             with Image.open(os.path.join(tmp_plus_folder, f)) as img:
                 frames.append(img.convert("RGBA").copy())
 
-        frames[0].save(
-            full_output_path,
-            save_all=True,
-            append_images=frames[1:],
-            duration=durations,
-            loop=loop,
-            disposal=2,
-            optimize=False,
-        )
+        if ext == "gif":
+            rgb = []
+            for f in frames:
+                new_img = f.convert("RGB")
+                rgb.append(new_img)
+            rgb[0].save(full_output_path,
+                        save_all=True,
+                        append_images=rgb[1:],
+                        duration=durations,
+                        loop=loop,
+                        disposal=2,
+                        optimize=False)
+
+        else:
+            frames[0].save(full_output_path,
+                           save_all=True,
+                           append_images=frames[1:],
+                           duration=durations,
+                           loop=loop,
+                           quality=90,
+                           method=4)
+        self._progress_bar_queue.put(('100.00%', 1.0))
 
         for name in os.listdir(tmp_folder):
             path = os.path.join(tmp_folder, name)
@@ -233,3 +303,11 @@ class RealESRGANTask:
     @property
     def proc(self):
         return self._proc
+
+    @property
+    def output_format(self):
+        return self._output_format
+
+    @output_format.setter
+    def output_format(self, new_output_format):
+        self._output_format = new_output_format

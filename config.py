@@ -1,14 +1,14 @@
 import json
 import os
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
 
-DEFAULTS = {"language": "zh_CN",
-            "model": "realesr-animevideov3-x2"}
+DEFAULTS = {'language': 'zh_CN',
+            'model': 'realesr-animevideov3-x2'}
 
 def load_config():
     try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
+        with open(CONFIG_PATH, encoding='utf-8') as f:
             data = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         return dict(DEFAULTS)
@@ -21,5 +21,5 @@ def load_config():
 def save_config(**kw):
     config = load_config()
     config.update(kw)
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+    with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
         json.dump(config, f, ensure_ascii=False, indent=2)

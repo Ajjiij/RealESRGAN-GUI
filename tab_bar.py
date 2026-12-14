@@ -31,7 +31,7 @@ class TabBar(ctk.CTkFrame):
                             text_color='black',
                             font=self._font,
                             height=30,
-                            width=90,
+                            width=100,
                             corner_radius=0,
                             fg_color='#e2e2e2',
                             command=lambda n=name: self.select(n)
