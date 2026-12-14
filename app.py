@@ -25,7 +25,7 @@ class RealESRGANApp(ctk.CTk):
         self.progress_bar_queue = Queue()
         self.input_path = ''
         self.output_path = ''
-        self.model = ''
+        self.model = self.config.get("model", "realesr-animevideov3-x2")
         self.scale = ''
         self.worker_proc = None
         self.paused = False
@@ -129,14 +129,13 @@ class RealESRGANApp(ctk.CTk):
 
         # 模型选择下拉框
         self.models = self.get_models_list()
-        self.select_model_var = ctk.StringVar(value=self.models[0])
+        self.select_model_var = ctk.StringVar(value=self.model)
         self.models_option_menu = ctk.CTkOptionMenu(
             self.models_extension_frame,
             values=self.models,
             variable=self.select_model_var,
             command=self.set_model,
         )
-        self.models_option_menu.set(self.models[0])
         self.models_option_menu.grid(row=0, column=1, sticky='nw')
 
         self.set_model(self.select_model_var.get())
@@ -215,7 +214,7 @@ class RealESRGANApp(ctk.CTk):
         self.i18n.bind(self.start_btn, 'Start', attr='text')
         self.start_btn.grid(row=0, column=2,sticky='new', padx=(10,50))
 
-        # ================================================
+        # ============================================================
         # 设置页容器
         self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color='#ffffff')
         self.settings_main_frame.grid(row=0, column=0, sticky="nsew")
@@ -237,16 +236,12 @@ class RealESRGANApp(ctk.CTk):
             corner_radius=5,
             command=self.set_language,
         )
-        self.languages_option_menu.grid(row=0, column=1, sticky='nw', padx=50, pady=20)
+        self.languages_option_menu.grid(row=0, column=0, sticky='nw', padx=50, pady=20)
 
         self.tabview.select('Upscale')
         self.center_window()
 
     def set_language(self, selected_language: str):
-        # if selected_language == '简体中文':
-        #     self.i18n.load('zh_CN')
-        # elif selected_language == 'English':
-        #     self.i18n.load('en_US')
         lang = _LABEL_LANG.get(selected_language)
         if not lang or lang == self.i18n.lang:
             return
@@ -309,6 +304,7 @@ class RealESRGANApp(ctk.CTk):
 
     def set_model(self, selected_model: str):
         self.realESRGANtask.model = selected_model
+        save_config(model=selected_model)
 
     def start_task(self):
         if self.file_entry.get():
@@ -323,10 +319,10 @@ class RealESRGANApp(ctk.CTk):
                 self.check_thread(t)
                 self.after(100, self.poll_process)
 
-            elif self.file_entry.get().split('/')[-1].split('.')[-1] not in ['jpg', 'jpeg', 'png', 'bmp', 'gif']:
+            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() not in ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif']:
                 self.show_warning()
 
-            elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['jpg', 'jpeg', 'png', 'bmp']:
+            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() in ['jpg', 'jpeg', 'png', 'bmp', 'webp']:
                 self.progress_bar.set(0)
                 t = threading.Thread(
                     target=self.realESRGANtask.run_single
@@ -335,7 +331,7 @@ class RealESRGANApp(ctk.CTk):
                 self.check_thread(t)
                 self.after(100,self.poll_process)
 
-            elif self.file_entry.get().split('/')[-1].split('.')[-1] in ['gif']:
+            elif self.file_entry.get().split('/')[-1].split('.')[-1].lower() in ['gif']:
                 self.progress_bar.set(0)
                 t = threading.Thread(
                     target=self.realESRGANtask.run_gif
