@@ -4,7 +4,8 @@ import os
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
 
 DEFAULTS = {'language': 'zh_CN',
-            'model': 'realesr-animevideov3-x2'}
+            'model': 'realesr-animevideov3-x2',
+            'appearance': 'System'}
 
 def load_config():
     try:

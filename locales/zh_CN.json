@@ -21,5 +21,9 @@
   "GIFImage": "GIF 图片",
   "AllFiles": "所有文件",
   "OriginalFormat": "原格式",
-  "Format": "格式："
+  "Format": "格式：",
+  "System": "跟随系统",
+  "Light": "浅色",
+  "Dark": "深色",
+  "Theme": "主题："
 }

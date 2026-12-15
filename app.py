@@ -12,8 +12,11 @@ from tab_bar import TabBar
 from i18n import I18N
 from config import load_config, save_config
 
-_LANG_LABEL = {"zh_CN": "简体中文", "en_US": "English"}
-_LABEL_LANG = {"简体中文": "zh_CN", "English": "en_US"}
+_LANG_LABEL = {'zh_CN': '简体中文', 'en_US': 'English'}
+_LABEL_LANG = {'简体中文': 'zh_CN', 'English': 'en_US'}
+
+_APPEARANCE_LABEL = {'System': '跟随系统', 'Light': '浅色', 'Dark': '深色'}
+_LABEL_APPEARANCE = {'跟随系统': 'System', '浅色': 'Light', '深色': 'Dark'}
 
 class RealESRGANApp(ctk.CTk):
 
@@ -26,6 +29,7 @@ class RealESRGANApp(ctk.CTk):
         self.input_path = ''
         self.output_path = ''
         self.model = self.config.get('model', 'realesr-animevideov3-x2')
+        self.appearance = self.config.get('appearance', 'System')
         self.scale = ''
         self.output_format = 'auto'
         self.worker_proc = None
@@ -61,7 +65,7 @@ class RealESRGANApp(ctk.CTk):
         about_tab.grid_rowconfigure(0, weight=1)
 
         # 可直接拖拽文件的子容器
-        self.upscale_main_frame = ctk.CTkFrame(upscale_tab, fg_color='#ffffff')
+        self.upscale_main_frame = ctk.CTkFrame(upscale_tab, fg_color=('#ffffff', '#1e1e1e'))
         self.upscale_main_frame.grid(row=0, column=0, sticky='nsew')
 
         self.upscale_main_frame.drop_target_register(DND_FILES)
@@ -89,7 +93,7 @@ class RealESRGANApp(ctk.CTk):
         self.file_entry.grid(row=0, column=1, sticky='new')
 
         # 浏览文件按钮
-        self.select_file_btn = ctk.CTkButton(self.input_file_frame, text=self.i18n.t('Browse'), width=90, command=self.on_click)
+        self.select_file_btn = ctk.CTkButton(self.input_file_frame, fg_color='#0081f2', text=self.i18n.t('Browse'), width=90, command=self.on_click)
         self.i18n.bind(self.select_file_btn, 'Browse', attr='text')
         self.select_file_btn.grid(row=0, column=2, padx=(25, 50))
 
@@ -112,7 +116,7 @@ class RealESRGANApp(ctk.CTk):
         self.save_entry.grid(row=0, column=1, sticky='new')
 
         # 保存按钮
-        self.save_btn = ctk.CTkButton(self.output_file_frame, text=self.i18n.t('Browse'), width=90, command=self.select_output_path)
+        self.save_btn = ctk.CTkButton(self.output_file_frame, text=self.i18n.t('Browse'), fg_color='#0081f2', width=90, command=self.select_output_path)
         self.i18n.bind(self.save_btn, 'Browse', attr='text')
         self.save_btn.grid(row=0, column=2, padx=(25, 50))
 
@@ -138,6 +142,9 @@ class RealESRGANApp(ctk.CTk):
         self.models_option_menu = ctk.CTkOptionMenu(
             self.models_format_frame,
             values=self.models,
+            fg_color='#0081f2',
+            button_color='#006ac6',
+            button_hover_color='#00529a',
             variable=self.select_model_var,
             command=self.set_model,
         )
@@ -146,11 +153,12 @@ class RealESRGANApp(ctk.CTk):
         self.set_model(self.select_model_var.get())
 
         # 格式：
-        self.format_label = ctk.CTkLabel(self.models_format_frame,
-                                         text=self.i18n.t('Format'),
-                                         font=('Microsoft YaHei', 14),
-                                         width=20,
-                                         anchor='w')
+        self.format_label = ctk.CTkLabel(
+            self.models_format_frame,
+            text=self.i18n.t('Format'),
+            font=('Microsoft YaHei', 14),
+            width=20,
+            anchor='w')
         self.i18n.bind(self.format_label, 'Format', attr='text')
         self.format_label.grid(row=0, column=2, sticky='nw', padx=(10, 0))
 
@@ -160,6 +168,7 @@ class RealESRGANApp(ctk.CTk):
         self.original_radio = ctk.CTkRadioButton(
             self.models_format_frame,
             text=self.i18n.t('OriginalFormat'),
+            fg_color='#0081f2',
             width=70,
             variable=self.format_var,
             value='auto',
@@ -171,6 +180,7 @@ class RealESRGANApp(ctk.CTk):
         self.png_radio = ctk.CTkRadioButton(
             self.models_format_frame,
             text='PNG',
+            fg_color='#0081f2',
             width=70,
             variable=self.format_var,
             value='png',
@@ -181,6 +191,7 @@ class RealESRGANApp(ctk.CTk):
         self.jpg_radio = ctk.CTkRadioButton(
             self.models_format_frame,
             text='JPG',
+            fg_color='#0081f2',
             width=70,
             variable=self.format_var,
             value='jpg',
@@ -191,6 +202,7 @@ class RealESRGANApp(ctk.CTk):
         self.webp_radio = ctk.CTkRadioButton(
             self.models_format_frame,
             text='WEBP',
+            fg_color='#0081f2',
             width=70,
             variable=self.format_var,
             value='webp',
@@ -201,6 +213,7 @@ class RealESRGANApp(ctk.CTk):
         self.gif_radio = ctk.CTkRadioButton(
             self.models_format_frame,
             text="GIF",
+            fg_color='#0081f2',
             width=70,
             variable=self.format_var,
             value='gif',
@@ -231,7 +244,7 @@ class RealESRGANApp(ctk.CTk):
             self.progress_bar_frame,
             mode='determinate',
             progress_color='#0081f2',
-            fg_color='#ffffff',
+            fg_color=('#ffffff', '#1e1e1e'),
             height=20,
             border_width=1,
             corner_radius=2
@@ -252,8 +265,8 @@ class RealESRGANApp(ctk.CTk):
             width=500,
             height=150,
             corner_radius=10,
-            text_color='black',
-            fg_color='gray92',
+            text_color=("#1f1f1f", "#e6e6e6"),
+            fg_color=("#f5f5f5", "#1a1a1a"),
             font=('Microsoft YaHei', 13),
             wrap='word',
             state='disabled'
@@ -272,8 +285,8 @@ class RealESRGANApp(ctk.CTk):
         self.suspend_btn = ctk.CTkButton(
             self.start_btn_frame,
             text=self.i18n.t('Suspend'),
-            text_color='black',
-            fg_color='#fff',
+            text_color=("#1a1a1a", "#e8e8e8"),
+            fg_color=('#ffffff', '#1e1e1e'),
             border_width=1,
             width=100,
             command=self.suspend
@@ -285,36 +298,97 @@ class RealESRGANApp(ctk.CTk):
         self.i18n.bind(self.resume_btn, 'Resume', attr='text')
 
         # 开始按钮
-        self.start_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Start'), width=100, command=self.start_task)
+        self.start_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Start'),fg_color='#0081f2', width=100, command=self.start_task)
         self.i18n.bind(self.start_btn, 'Start', attr='text')
         self.start_btn.grid(row=0, column=2,sticky='new', padx=(10,50))
 
         # ============================================================
         # 设置页容器
-        self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color='#ffffff')
+        self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color=('#ffffff', '#1e1e1e'))
         self.settings_main_frame.grid(row=0, column=0, sticky="nsew")
 
-        self.settings_main_frame.grid_columnconfigure(0, weight=1)
-        self.settings_main_frame.grid_rowconfigure(0, weight=1)
-
-        # 选择语言容器
-        self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.language_frame.grid(row=0, column=0, sticky='nsew', pady=(20, 0))
+        self.settings_main_frame.grid_rowconfigure(2, weight=1)
+        self.settings_main_frame.grid_columnconfigure(1, weight=1)
 
         # 语言选择下拉框
         self.select_language_var = ctk.StringVar(value=_LANG_LABEL[self.i18n.lang])
         self.languages_option_menu = ctk.CTkOptionMenu(
-            self.language_frame,
+            self.settings_main_frame,
             values=self.languages,
             variable=self.select_language_var,
+            fg_color='#0081f2',
+            button_color='#006ac6',
+            button_hover_color='#00529a',
             width=150,
             corner_radius=5,
             command=self.set_language,
         )
-        self.languages_option_menu.grid(row=0, column=0, sticky='nw', padx=50, pady=20)
+        self.languages_option_menu.grid(row=0, column=0, sticky='nw', padx=50, pady=(30, 10))
+
+        # 主题容器
+        self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.appearance_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=20)
+
+        self.appearance_frame.grid_rowconfigure(1, weight=1)
+        self.appearance_frame.grid_columnconfigure(3, weight=1)
+
+        # 主题：
+        self.theme_label = ctk.CTkLabel(
+            self.appearance_frame,
+            text=self.i18n.t('Theme'),
+            font=('Microsoft YaHei', 14),
+            width=20,
+            anchor='w')
+        self.i18n.bind(self.theme_label, 'Theme', attr='text')
+        self.theme_label.grid(row=0, column=0, sticky='nw', padx=(10, 0))
+
+        # 主题
+        self.appearance_var = ctk.StringVar(value=self.appearance)
+
+        self.system_radio = ctk.CTkRadioButton(
+            self.appearance_frame,
+            text=self.i18n.t('System'),
+            fg_color='#0081f2',
+            width=40,
+            variable=self.appearance_var,
+            value='System',
+            command=self.set_appearance
+        )
+        self.i18n.bind(self.system_radio, 'System', attr='text')
+        self.system_radio.grid(row=0, column=1, sticky='nw', padx=10)
+
+        self.light_radio = ctk.CTkRadioButton(
+            self.appearance_frame,
+            text=self.i18n.t('Light'),
+            fg_color='#0081f2',
+            width=40,
+            variable=self.appearance_var,
+            value='Light',
+            command=self.set_appearance
+        )
+        self.i18n.bind(self.light_radio, 'Light', attr='text')
+        self.light_radio.grid(row=0, column=2, sticky='nw', padx=10)
+
+        self.dark_radio = ctk.CTkRadioButton(
+            self.appearance_frame,
+            text=self.i18n.t('Dark'),
+            fg_color='#0081f2',
+            width=40,
+            variable=self.appearance_var,
+            value='Dark',
+            command=self.set_appearance
+        )
+        self.i18n.bind(self.dark_radio, 'Dark', attr='text')
+        self.dark_radio.grid(row=0, column=3, sticky='nw', padx=10)
 
         self.tabview.select('Upscale')
         self.center_window()
+
+    def set_appearance(self):
+        appearance = self.appearance_var.get()
+        # 切换立即生效
+        ctk.set_appearance_mode(appearance)
+        save_config(appearance=appearance)
 
     def set_format(self):
         fmt = self.format_var.get()

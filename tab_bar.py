@@ -9,11 +9,11 @@ class TabBar(ctk.CTkFrame):
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        self._bar = ctk.CTkFrame(self, height=height, fg_color='#f2f2f2')
+        self._bar = ctk.CTkFrame(self, height=height, fg_color=("#f0f0f0", "#2a2a2a"))
         self._bar.grid(row=0, column=0, sticky='nsew')
         self._bar.pack_propagate(False)
 
-        self._body = ctk.CTkFrame(self, fg_color='#ffffff')
+        self._body = ctk.CTkFrame(self, fg_color=("#ffffff", "#1a1a1a"))
         self._body.grid(row=1, column=0, sticky='nsew')
         self._body.grid_rowconfigure(0, weight=1)
         self._body.grid_columnconfigure(0, weight=1)
@@ -28,12 +28,13 @@ class TabBar(ctk.CTkFrame):
     def add(self, name):
         btn = ctk.CTkButton(self._bar,
                             text=name,
-                            text_color='black',
+                            text_color=("#1a1a1a", "#e6e6e6"),
                             font=self._font,
                             height=30,
                             width=100,
                             corner_radius=0,
-                            fg_color='#e2e2e2',
+                            fg_color=("#ffffff", "#1a1a1a"),
+                            hover_color=("#dadada", "#3d3d3d"),
                             command=lambda n=name: self.select(n)
                             )
         btn.pack(side='left', fill='y', padx=(3,0), pady=(6, 0))
@@ -56,9 +57,9 @@ class TabBar(ctk.CTkFrame):
 
         for n, b in self._buttons.items():
             if n == name:
-                b.configure(fg_color='#ffffff')
+                b.configure(fg_color=("#ffffff", "#1a1a1a"))
             else:
-                b.configure(fg_color='#e2e2e2')
+                b.configure(fg_color=("#e4e4e4", "#333333"))
 
     @property
     def buttons(self):
