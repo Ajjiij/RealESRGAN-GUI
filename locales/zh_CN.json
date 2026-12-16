@@ -25,5 +25,7 @@
   "System": "跟随系统",
   "Light": "浅色",
   "Dark": "深色",
-  "Theme": "主题："
+  "Theme": "主题：",
+  "GPU": "选择GPU：",
+  "SelectLanguage": "选择语言："
 }

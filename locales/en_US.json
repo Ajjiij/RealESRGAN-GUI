@@ -25,5 +25,7 @@
   "System": "System",
   "Light": "Light",
   "Dark": "Dark",
-  "Theme": "Theme:"
+  "Theme": "Theme:",
+  "GPU": "Select GPU:",
+  "SelectLanguage": "Select Language:"
 }

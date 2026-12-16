@@ -11,6 +11,9 @@ import ctkmessagebox3 as messagebox
 from tab_bar import TabBar
 from i18n import I18N
 from config import load_config, save_config
+import tempfile
+import subprocess
+import re
 
 _LANG_LABEL = {'zh_CN': '简体中文', 'en_US': 'English'}
 _LABEL_LANG = {'简体中文': 'zh_CN', 'English': 'en_US'}
@@ -32,10 +35,20 @@ class RealESRGANApp(ctk.CTk):
         self.appearance = self.config.get('appearance', 'System')
         self.scale = ''
         self.output_format = 'auto'
+        self.gpu = 'auto'
+        self.gpus = []
         self.worker_proc = None
         self.paused = False
         self.languages = ['简体中文', 'English']
-        self.realESRGANtask = RealESRGANTask(self.input_path, self.output_path, self.model, self.scale, self.progress_bar_queue, self.output_format)
+        self.realESRGANtask = RealESRGANTask(
+            self.input_path,
+            self.output_path,
+            self.model,
+            self.scale,
+            self.progress_bar_queue,
+            self.output_format,
+            self.gpu)
+        self.refresh_gpus()
 
         self.title('RealESRGAN GUI')
         self.width = 620
@@ -83,7 +96,12 @@ class RealESRGANApp(ctk.CTk):
         self.input_file_frame.grid_columnconfigure(2, weight=0)
 
         # 输入：
-        self.input_file_label = ctk.CTkLabel(self.input_file_frame, text=self.i18n.t('Input'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.input_file_label = ctk.CTkLabel(
+            self.input_file_frame,
+            text=self.i18n.t('Input'),
+            font=('Microsoft YaHei', 14),
+            width=60,
+            anchor='w')
         self.i18n.bind(self.input_file_label, 'Input', attr='text')
         self.input_file_label.grid(row=0, column=0, sticky='nw', padx=(30,0))
 
@@ -93,7 +111,13 @@ class RealESRGANApp(ctk.CTk):
         self.file_entry.grid(row=0, column=1, sticky='new')
 
         # 浏览文件按钮
-        self.select_file_btn = ctk.CTkButton(self.input_file_frame, fg_color='#0081f2', text=self.i18n.t('Browse'), width=90, command=self.on_click)
+        self.select_file_btn = ctk.CTkButton(
+            self.input_file_frame,
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            text=self.i18n.t('Browse'),
+            width=90,
+            command=self.on_click)
         self.i18n.bind(self.select_file_btn, 'Browse', attr='text')
         self.select_file_btn.grid(row=0, column=2, padx=(25, 50))
 
@@ -106,7 +130,12 @@ class RealESRGANApp(ctk.CTk):
         self.output_file_frame.grid_columnconfigure(2, weight=0)
 
         # 输出：
-        self.output_file_label = ctk.CTkLabel(self.output_file_frame, text=self.i18n.t('Output'), font=('Microsoft YaHei', 14), width=60, anchor="w")
+        self.output_file_label = ctk.CTkLabel(
+            self.output_file_frame,
+            text=self.i18n.t('Output'),
+            font=('Microsoft YaHei', 14),
+            width=60,
+            anchor='w')
         self.i18n.bind(self.output_file_label, 'Output', attr='text')
         self.output_file_label.grid(row=0, column=0, sticky='nw', padx=(30,0))
 
@@ -116,7 +145,13 @@ class RealESRGANApp(ctk.CTk):
         self.save_entry.grid(row=0, column=1, sticky='new')
 
         # 保存按钮
-        self.save_btn = ctk.CTkButton(self.output_file_frame, text=self.i18n.t('Browse'), fg_color='#0081f2', width=90, command=self.select_output_path)
+        self.save_btn = ctk.CTkButton(
+            self.output_file_frame,
+            text=self.i18n.t('Browse'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            width=90,
+            command=self.select_output_path)
         self.i18n.bind(self.save_btn, 'Browse', attr='text')
         self.save_btn.grid(row=0, column=2, padx=(25, 50))
 
@@ -128,11 +163,12 @@ class RealESRGANApp(ctk.CTk):
         self.models_format_frame.grid_columnconfigure(5, weight=1)
 
         # 模型：
-        self.models_label = ctk.CTkLabel(self.models_format_frame,
-                                         text=self.i18n.t('Model'),
-                                         font=('Microsoft YaHei', 14),
-                                         width=60,
-                                         anchor='w')
+        self.models_label = ctk.CTkLabel(
+            self.models_format_frame,
+            text=self.i18n.t('Model'),
+            font=('Microsoft YaHei', 14),
+            width=60,
+            anchor='w')
         self.i18n.bind(self.models_label, 'Model', attr='text')
         self.models_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
 
@@ -169,6 +205,7 @@ class RealESRGANApp(ctk.CTk):
             self.models_format_frame,
             text=self.i18n.t('OriginalFormat'),
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=70,
             variable=self.format_var,
             value='auto',
@@ -181,6 +218,7 @@ class RealESRGANApp(ctk.CTk):
             self.models_format_frame,
             text='PNG',
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=70,
             variable=self.format_var,
             value='png',
@@ -192,6 +230,7 @@ class RealESRGANApp(ctk.CTk):
             self.models_format_frame,
             text='JPG',
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=70,
             variable=self.format_var,
             value='jpg',
@@ -203,6 +242,7 @@ class RealESRGANApp(ctk.CTk):
             self.models_format_frame,
             text='WEBP',
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=70,
             variable=self.format_var,
             value='webp',
@@ -212,8 +252,9 @@ class RealESRGANApp(ctk.CTk):
 
         self.gif_radio = ctk.CTkRadioButton(
             self.models_format_frame,
-            text="GIF",
+            text='GIF',
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=70,
             variable=self.format_var,
             value='gif',
@@ -234,7 +275,7 @@ class RealESRGANApp(ctk.CTk):
             text=self.i18n.t('Progress'),
             font=('Microsoft YaHei', 14),
             width=60,
-            anchor="w"
+            anchor='w'
         )
         self.i18n.bind(self.progress_label, 'Progress', attr='text')
         self.progress_label.grid(row=0, column=0, sticky='nw', padx=(30, 0))
@@ -265,8 +306,8 @@ class RealESRGANApp(ctk.CTk):
             width=500,
             height=150,
             corner_radius=10,
-            text_color=("#1f1f1f", "#e6e6e6"),
-            fg_color=("#f5f5f5", "#1a1a1a"),
+            text_color=('#1f1f1f', '#e6e6e6'),
+            fg_color=('#f5f5f5', '#1a1a1a'),
             font=('Microsoft YaHei', 13),
             wrap='word',
             state='disabled'
@@ -285,8 +326,9 @@ class RealESRGANApp(ctk.CTk):
         self.suspend_btn = ctk.CTkButton(
             self.start_btn_frame,
             text=self.i18n.t('Suspend'),
-            text_color=("#1a1a1a", "#e8e8e8"),
+            text_color=('#1a1a1a', '#e8e8e8'),
             fg_color=('#ffffff', '#1e1e1e'),
+            hover_color='#00529a',
             border_width=1,
             width=100,
             command=self.suspend
@@ -294,26 +336,86 @@ class RealESRGANApp(ctk.CTk):
         self.i18n.bind(self.suspend_btn, 'Suspend', attr='text')
 
         # 继续按钮
-        self.resume_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Resume'), width=100, command=self.resume)
+        self.resume_btn = ctk.CTkButton(
+            self.start_btn_frame,
+            text=self.i18n.t('Resume'),
+            width=100,
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            command=self.resume)
         self.i18n.bind(self.resume_btn, 'Resume', attr='text')
 
         # 开始按钮
-        self.start_btn = ctk.CTkButton(self.start_btn_frame, text=self.i18n.t('Start'),fg_color='#0081f2', width=100, command=self.start_task)
+        self.start_btn = ctk.CTkButton(
+            self.start_btn_frame,
+            text=self.i18n.t('Start'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            width=100,
+            command=self.start_task)
         self.i18n.bind(self.start_btn, 'Start', attr='text')
         self.start_btn.grid(row=0, column=2,sticky='new', padx=(10,50))
 
         # ============================================================
         # 设置页容器
         self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color=('#ffffff', '#1e1e1e'))
-        self.settings_main_frame.grid(row=0, column=0, sticky="nsew")
+        self.settings_main_frame.grid(row=0, column=0, sticky='nsew')
 
-        self.settings_main_frame.grid_rowconfigure(2, weight=1)
+        self.settings_main_frame.grid_rowconfigure(3, weight=1)
         self.settings_main_frame.grid_columnconfigure(1, weight=1)
+
+        # 选择GPU容器
+        self.gpu_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.gpu_frame.grid(row=0, column=0, sticky='nsew', padx=30, pady=10)
+
+        self.gpu_frame.grid_rowconfigure(2, weight=1)
+        self.gpu_frame.grid_columnconfigure(1, weight=1)
+
+        # 选择GPU：
+        self.gpu_label = ctk.CTkLabel(
+            self.gpu_frame,
+            text=self.i18n.t('GPU'),
+            font=('Microsoft YaHei', 14),
+            width=20,
+            anchor='w')
+        self.i18n.bind(self.gpu_label, 'GPU', attr='text')
+        self.gpu_label.grid(row=0, column=0, sticky='nw')
+
+        # 选择GPU
+        self.select_gpu_var = ctk.StringVar(value='Auto')
+        self.gpus_option_menu = ctk.CTkOptionMenu(
+            self.gpu_frame,
+            values=self.gpus,
+            variable=self.select_gpu_var,
+            fg_color='#0081f2',
+            button_color='#006ac6',
+            button_hover_color='#00529a',
+            corner_radius=5,
+            command=self.set_gpu,
+        )
+        self.gpus_option_menu.grid(row=1, column=0, sticky='nw')
+
+        # 选择语言容器
+        self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.language_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+
+        self.language_frame.grid_rowconfigure(2, weight=1)
+        self.language_frame.grid_columnconfigure(1, weight=1)
+
+        # 选择语言：
+        self.language_label = ctk.CTkLabel(
+            self.language_frame,
+            text=self.i18n.t('SelectLanguage'),
+            font=('Microsoft YaHei', 14),
+            width=20,
+            anchor='w')
+        self.i18n.bind(self.language_label, 'SelectLanguage', attr='text')
+        self.language_label.grid(row=0, column=0, sticky='nw')
 
         # 语言选择下拉框
         self.select_language_var = ctk.StringVar(value=_LANG_LABEL[self.i18n.lang])
         self.languages_option_menu = ctk.CTkOptionMenu(
-            self.settings_main_frame,
+            self.language_frame,
             values=self.languages,
             variable=self.select_language_var,
             fg_color='#0081f2',
@@ -323,11 +425,11 @@ class RealESRGANApp(ctk.CTk):
             corner_radius=5,
             command=self.set_language,
         )
-        self.languages_option_menu.grid(row=0, column=0, sticky='nw', padx=50, pady=(30, 10))
+        self.languages_option_menu.grid(row=1, column=0, sticky='nw')
 
         # 主题容器
         self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.appearance_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=20)
+        self.appearance_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
 
         self.appearance_frame.grid_rowconfigure(1, weight=1)
         self.appearance_frame.grid_columnconfigure(3, weight=1)
@@ -340,7 +442,7 @@ class RealESRGANApp(ctk.CTk):
             width=20,
             anchor='w')
         self.i18n.bind(self.theme_label, 'Theme', attr='text')
-        self.theme_label.grid(row=0, column=0, sticky='nw', padx=(10, 0))
+        self.theme_label.grid(row=0, column=0, sticky='nw')
 
         # 主题
         self.appearance_var = ctk.StringVar(value=self.appearance)
@@ -349,37 +451,40 @@ class RealESRGANApp(ctk.CTk):
             self.appearance_frame,
             text=self.i18n.t('System'),
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=40,
             variable=self.appearance_var,
             value='System',
             command=self.set_appearance
         )
         self.i18n.bind(self.system_radio, 'System', attr='text')
-        self.system_radio.grid(row=0, column=1, sticky='nw', padx=10)
+        self.system_radio.grid(row=1, column=0, sticky='nw')
 
         self.light_radio = ctk.CTkRadioButton(
             self.appearance_frame,
             text=self.i18n.t('Light'),
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=40,
             variable=self.appearance_var,
             value='Light',
             command=self.set_appearance
         )
         self.i18n.bind(self.light_radio, 'Light', attr='text')
-        self.light_radio.grid(row=0, column=2, sticky='nw', padx=10)
+        self.light_radio.grid(row=1, column=1, sticky='nw', padx=10)
 
         self.dark_radio = ctk.CTkRadioButton(
             self.appearance_frame,
             text=self.i18n.t('Dark'),
             fg_color='#0081f2',
+            hover_color='#00529a',
             width=40,
             variable=self.appearance_var,
             value='Dark',
             command=self.set_appearance
         )
         self.i18n.bind(self.dark_radio, 'Dark', attr='text')
-        self.dark_radio.grid(row=0, column=3, sticky='nw', padx=10)
+        self.dark_radio.grid(row=1, column=2, sticky='nw', padx=10)
 
         self.tabview.select('Upscale')
         self.center_window()
@@ -404,7 +509,7 @@ class RealESRGANApp(ctk.CTk):
 
     def center_window(self):
         self.withdraw()
-        self.geometry(f"{self.width}x{self.height}")
+        self.geometry(f'{self.width}x{self.height}')
         self.update()
 
         user32 = ctypes.windll.user32
@@ -416,7 +521,7 @@ class RealESRGANApp(ctk.CTk):
         fw, fh = r.right - r.left, r.bottom - r.top
         # 屏幕宽、高
         sw, sh = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
-        self.geometry(f"+{(sw - fw) // 2}+{(sh - fh) // 2}")
+        self.geometry(f'+{(sw - fw) // 2}+{(sh - fh) // 2}')
 
         self.deiconify()
 
@@ -501,19 +606,19 @@ class RealESRGANApp(ctk.CTk):
 
             if process_log == '100.00%':
                 self.logs_text.configure(state='normal')
-                self.logs_text.insert("end", 'done')
+                self.logs_text.insert('end', 'done')
                 self.logs_text.configure(state='disabled')
-                self.logs_text.see("end")
+                self.logs_text.see('end')
                 finished = True
                 break
 
             if not process_log.strip().endswith('%'):
                 self.logs_text.configure(state='normal')
-                self.logs_text.insert("end", process_log)
+                self.logs_text.insert('end', process_log)
                 self.logs_text.configure(state='disabled')
 
-        if self.logs_text.get("1.0", "end").strip():
-            self.logs_text.see("end")
+        if self.logs_text.get('1.0', 'end').strip():
+            self.logs_text.see('end')
         self.update_idletasks()
 
         if not finished:
@@ -542,3 +647,42 @@ class RealESRGANApp(ctk.CTk):
         else:
             self.start_btn.configure(state='normal')
             self.suspend_btn.grid_forget()
+
+    # GPU列表
+    def list_gpus(self, exe='realesrgan-ncnn-vulkan.exe'):
+        _GPU_RE = re.compile(r'^\[(\d+)\s+(.+?)\]')
+        models = self.get_models_list()
+        dummy_in = os.path.join(tempfile.gettempdir(), '325325325325.png')
+        dummy_out = os.path.join(tempfile.gettempdir(), '799799799799.png')
+        r = subprocess.run(
+            [exe, '-i', dummy_in, '-o', dummy_out, '-n', models[0]],
+            capture_output=True, text=True,
+        )
+        gpus = {}
+        for line in (r.stdout + r.stderr).splitlines():
+            m = _GPU_RE.match(line.strip())
+            if m:
+                gpus[int(m.group(1))] = m.group(2)
+        return sorted(gpus.items())
+
+    def _apply_gpus(self, gpus):
+        self.gpus = gpus
+        self.gpus_option_menu.configure(values=['Auto'] + [name for _, name in gpus])
+
+    def refresh_gpus(self):
+        def work():
+            gpus = self.list_gpus()
+            self.after(0, lambda: self._apply_gpus(gpus))
+        threading.Thread(target=work, daemon=True).start()
+
+    def set_gpu(self, gpu: str):
+        if gpu == 'Auto':
+            self.gpu = 'auto'
+        else:
+            self.gpu = 'auto'
+            for i, name in self.gpus:
+                if name == gpu:
+                    self.gpu = str(i)
+                    break
+
+        self.realESRGANtask.gpu = self.gpu

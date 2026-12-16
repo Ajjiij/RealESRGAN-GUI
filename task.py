@@ -8,7 +8,15 @@ import psutil
 
 class RealESRGANTask:
 
-    def __init__(self, input_path: str, output_path: str, model: str, scale: str, progress_bar_queue: Queue[Tuple[str,float]], output_format: str):
+    def __init__(
+            self,
+            input_path: str,
+            output_path: str,
+            model: str,
+            scale: str,
+            progress_bar_queue: Queue[Tuple[str,float]],
+            output_format: str,
+            gpu: str):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
@@ -16,6 +24,7 @@ class RealESRGANTask:
         self._progress_bar_queue = progress_bar_queue
         self._proc = None
         self._output_format = output_format
+        self._gpu = gpu
 
     def _output_ext(self) -> str:
         input_ext = os.path.splitext(self._input_path)[1].lstrip('.').lower()
@@ -57,14 +66,11 @@ class RealESRGANTask:
         if ext == "gif":
             tmp = full_output_path[:-4] + ".tmp.png"
             command_list = ['realesrgan-ncnn-vulkan.exe',
-                            '-i',
-                            self._input_path,
-                            '-o',
-                            tmp,
-                            '-n',
-                            self._model,
-                            '-s',
-                            scale]
+                            '-i', self._input_path,
+                            '-o', tmp,
+                            '-n', self._model,
+                            '-s', scale,
+                            '-g', self._gpu]
 
             proc = subprocess.Popen(
                 command_list,
@@ -88,14 +94,11 @@ class RealESRGANTask:
             self._progress_bar_queue.put(('100.00%', 1.0))
         else:
             command_list = ['realesrgan-ncnn-vulkan.exe',
-                            '-i',
-                            self._input_path,
-                            '-o',
-                            full_output_path,
-                            '-n',
-                            self._model,
-                            '-s',
-                            scale]
+                            '-i', self._input_path,
+                            '-o', full_output_path,
+                            '-n', self._model,
+                            '-s', scale,
+                            '-g', self._gpu]
 
             proc = subprocess.Popen(
                 command_list,
@@ -146,16 +149,12 @@ class RealESRGANTask:
         loop = src.info.get('loop', 0)
 
         command_list = ['realesrgan-ncnn-vulkan.exe',
-                        '-i',
-                        os.path.abspath(tmp_folder),
-                        '-o',
-                        os.path.abspath(tmp_plus_folder),
-                        '-n',
-                        self._model,
-                        '-s',
-                        scale,
-                        '-j',
-                        '1:1:1']
+                        '-i', os.path.abspath(tmp_folder),
+                        '-o', os.path.abspath(tmp_plus_folder),
+                        '-n', self._model,
+                        '-s', scale,
+                        '-j', '1:1:1',
+                        '-g', self._gpu]
 
         proc = subprocess.Popen(
             command_list,
@@ -234,16 +233,12 @@ class RealESRGANTask:
             full_output_path = os.path.join(self._output_path,new_dirname)
 
         command_list = ['realesrgan-ncnn-vulkan.exe',
-                        '-i',
-                        self._input_path,
-                        '-o',
-                        full_output_path,
-                        '-n',
-                        self._model,
-                        '-s',
-                        scale,
-                        '-j',
-                        '1:1:1']
+                        '-i', self._input_path,
+                        '-o', full_output_path,
+                        '-n', self._model,
+                        '-s', scale,
+                        '-j', '1:1:1',
+                        '-g', self._gpu]
 
         os.makedirs(full_output_path, exist_ok=True)
 
@@ -311,3 +306,11 @@ class RealESRGANTask:
     @output_format.setter
     def output_format(self, new_output_format):
         self._output_format = new_output_format
+
+    @property
+    def gpu(self):
+        return self._gpu
+
+    @gpu.setter
+    def gpu(self, new_gpu):
+        self._gpu = new_gpu
