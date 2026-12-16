@@ -27,5 +27,6 @@
   "Dark": "Dark",
   "Theme": "Theme:",
   "GPU": "Select GPU:",
-  "SelectLanguage": "Select Language:"
+  "SelectLanguage": "Select Language:",
+  "EnableTTA": "Enable TTA"
 }

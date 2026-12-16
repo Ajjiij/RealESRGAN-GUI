@@ -27,5 +27,6 @@
   "Dark": "深色",
   "Theme": "主题：",
   "GPU": "选择GPU：",
-  "SelectLanguage": "选择语言："
+  "SelectLanguage": "选择语言：",
+  "EnableTTA": "启用TTA模式"
 }

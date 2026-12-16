@@ -33,6 +33,7 @@ class RealESRGANApp(ctk.CTk):
         self.output_path = ''
         self.model = self.config.get('model', 'realesr-animevideov3-x2')
         self.appearance = self.config.get('appearance', 'System')
+        self.tta = self.config.get('tta', False)
         self.scale = ''
         self.output_format = 'auto'
         self.gpu = 'auto'
@@ -47,7 +48,8 @@ class RealESRGANApp(ctk.CTk):
             self.scale,
             self.progress_bar_queue,
             self.output_format,
-            self.gpu)
+            self.gpu,
+            self.tta)
         self.refresh_gpus()
 
         self.title('RealESRGAN GUI')
@@ -395,9 +397,31 @@ class RealESRGANApp(ctk.CTk):
         )
         self.gpus_option_menu.grid(row=1, column=0, sticky='nw')
 
+        # TTA模式容器
+        self.tta_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.tta_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+
+        self.tta_frame.grid_rowconfigure(2, weight=1)
+        self.tta_frame.grid_columnconfigure(1, weight=1)
+
+        # 开启/关闭TTA模式
+        self.tta_var = ctk.BooleanVar(value=self.tta)
+        self.tta_switch = ctk.CTkSwitch(
+            self.tta_frame,
+            text=self.i18n.t('EnableTTA'),
+            progress_color=('#0081f2', '#2f7de0'),
+            border_width=0,
+            variable=self.tta_var,
+            onvalue=True,
+            offvalue=False,
+            command=self.set_tta
+        )
+        self.i18n.bind(self.tta_switch, 'EnableTTA', attr='text')
+        self.tta_switch.grid(row=1, column=0, sticky='nw')
+
         # 选择语言容器
         self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.language_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+        self.language_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
 
         self.language_frame.grid_rowconfigure(2, weight=1)
         self.language_frame.grid_columnconfigure(1, weight=1)
@@ -429,7 +453,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 主题容器
         self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.appearance_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
+        self.appearance_frame.grid(row=3, column=0, sticky='nsew', padx=30, pady=10)
 
         self.appearance_frame.grid_rowconfigure(1, weight=1)
         self.appearance_frame.grid_columnconfigure(3, weight=1)
@@ -686,3 +710,8 @@ class RealESRGANApp(ctk.CTk):
                     break
 
         self.realESRGANtask.gpu = self.gpu
+
+    def set_tta(self):
+        self.realESRGANtask.tta = self.tta_var.get()
+        self.tta = self.tta_var.get()
+        save_config(tta=self.tta)

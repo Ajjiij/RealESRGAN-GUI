@@ -16,7 +16,8 @@ class RealESRGANTask:
             scale: str,
             progress_bar_queue: Queue[Tuple[str,float]],
             output_format: str,
-            gpu: str):
+            gpu: str,
+            tta: bool):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
@@ -25,6 +26,7 @@ class RealESRGANTask:
         self._proc = None
         self._output_format = output_format
         self._gpu = gpu
+        self._tta = tta
 
     def _output_ext(self) -> str:
         input_ext = os.path.splitext(self._input_path)[1].lstrip('.').lower()
@@ -71,6 +73,8 @@ class RealESRGANTask:
                             '-n', self._model,
                             '-s', scale,
                             '-g', self._gpu]
+            if self._tta:
+                command_list.append('-x')
 
             proc = subprocess.Popen(
                 command_list,
@@ -99,6 +103,10 @@ class RealESRGANTask:
                             '-n', self._model,
                             '-s', scale,
                             '-g', self._gpu]
+            if self._tta:
+                command_list.append('-x')
+
+            print(command_list)
 
             proc = subprocess.Popen(
                 command_list,
@@ -155,6 +163,8 @@ class RealESRGANTask:
                         '-s', scale,
                         '-j', '1:1:1',
                         '-g', self._gpu]
+        if self._tta:
+            command_list.append('-x')
 
         proc = subprocess.Popen(
             command_list,
@@ -239,6 +249,8 @@ class RealESRGANTask:
                         '-s', scale,
                         '-j', '1:1:1',
                         '-g', self._gpu]
+        if self._tta:
+            command_list.append('-x')
 
         os.makedirs(full_output_path, exist_ok=True)
 
@@ -312,5 +324,13 @@ class RealESRGANTask:
         return self._gpu
 
     @gpu.setter
-    def gpu(self, new_gpu):
-        self._gpu = new_gpu
+    def gpu(self, gpu):
+        self._gpu = gpu
+
+    @property
+    def tta(self):
+        return self._tta
+
+    @tta.setter
+    def tta(self, tta):
+        self._tta = tta

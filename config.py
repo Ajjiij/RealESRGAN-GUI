@@ -5,7 +5,8 @@ CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.j
 
 DEFAULTS = {'language': 'zh_CN',
             'model': 'realesr-animevideov3-x2',
-            'appearance': 'System'}
+            'appearance': 'System',
+            'tta': False}
 
 def load_config():
     try:
