@@ -39,6 +39,7 @@ class RealESRGANApp(ctk.CTk):
         self.output_format = 'auto'
         self.gpu = 'auto'
         self.gpus = []
+        self.tile_size = self.config.get('tile_size', '0')
         self.worker_proc = None
         self.paused = False
         self.languages = ['简体中文', 'English']
@@ -51,7 +52,8 @@ class RealESRGANApp(ctk.CTk):
             self.output_format,
             self.gpu,
             self.tta,
-            self.open_output_folder)
+            self.open_output_folder,
+            self.tile_size)
         self.refresh_gpus()
 
         self.title('RealESRGAN GUI')
@@ -66,16 +68,19 @@ class RealESRGANApp(ctk.CTk):
         self.tabview = TabBar(self)
         self.tabview.grid(row=0, column=0, sticky='nsew')
 
+        # 放大页标签
         upscale_tab = self.tabview.add('Upscale')
         self.i18n.bind(self.tabview.buttons['Upscale'], 'Upscale')
         upscale_tab.grid_columnconfigure(0, weight=1)
         upscale_tab.grid_rowconfigure(0, weight=1)
 
+        # 设置页标签
         settings_tab = self.tabview.add('Settings')
         self.i18n.bind(self.tabview.buttons['Settings'], 'Settings')
         settings_tab.grid_columnconfigure(0, weight=1)
         settings_tab.grid_rowconfigure(0, weight=1)
 
+        # 关于页标签
         about_tab = self.tabview.add('About')
         self.i18n.bind(self.tabview.buttons['About'], 'About')
         about_tab.grid_columnconfigure(0, weight=1)
@@ -365,7 +370,7 @@ class RealESRGANApp(ctk.CTk):
         self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color=('#ffffff', '#1e1e1e'))
         self.settings_main_frame.grid(row=0, column=0, sticky='nsew')
 
-        self.settings_main_frame.grid_rowconfigure(4, weight=1)
+        self.settings_main_frame.grid_rowconfigure(5, weight=1)
         self.settings_main_frame.grid_columnconfigure(1, weight=1)
 
         # 选择GPU容器
@@ -399,9 +404,41 @@ class RealESRGANApp(ctk.CTk):
         )
         self.gpus_option_menu.grid(row=1, column=0, sticky='nw')
 
+        # 拆分大小容器
+        self.tile_size_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.tile_size_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+
+        self.tile_size_frame.grid_rowconfigure(2, weight=1)
+        self.tile_size_frame.grid_columnconfigure(1, weight=1)
+
+        # 拆分大小：
+        self.tile_size_label = ctk.CTkLabel(
+            self.tile_size_frame,
+            text=self.i18n.t('TileSize'),
+            font=('Microsoft YaHei', 14),
+            width=20,
+            anchor='w')
+        self.i18n.bind(self.tile_size_label, 'TileSize', attr='text')
+        self.tile_size_label.grid(row=0, column=0, sticky='nw')
+
+        # 拆分大小
+        self.size_list = ['Auto', '32', '64', '128', '256', '512', '1024', '2048', '4096']
+        self.select_tile_size_var = ctk.StringVar(value=self.tile_size)
+        self.tile_size_option_menu = ctk.CTkOptionMenu(
+            self.tile_size_frame,
+            values=self.size_list,
+            variable=self.select_tile_size_var,
+            fg_color='#0081f2',
+            button_color='#006ac6',
+            button_hover_color='#00529a',
+            corner_radius=5,
+            command=self.set_tile_size,
+        )
+        self.tile_size_option_menu.grid(row=1, column=0, sticky='nw')
+
         # TTA模式容器
         self.tta_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.tta_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+        self.tta_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
 
         self.tta_frame.grid_rowconfigure(1, weight=1)
         self.tta_frame.grid_columnconfigure(1, weight=1)
@@ -423,7 +460,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 完成后是否打开输出目录容器
         self.open_output_folder_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.open_output_folder_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
+        self.open_output_folder_frame.grid(row=3, column=0, sticky='nsew', padx=30, pady=10)
 
         self.open_output_folder_frame.grid_rowconfigure(1, weight=1)
         self.open_output_folder_frame.grid_columnconfigure(1, weight=1)
@@ -445,7 +482,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 选择语言容器
         self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.language_frame.grid(row=3, column=0, sticky='nsew', padx=30, pady=10)
+        self.language_frame.grid(row=4, column=0, sticky='nsew', padx=30, pady=10)
 
         self.language_frame.grid_rowconfigure(2, weight=1)
         self.language_frame.grid_columnconfigure(1, weight=1)
@@ -477,7 +514,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 主题容器
         self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.appearance_frame.grid(row=4, column=0, sticky='nsew', padx=30, pady=10)
+        self.appearance_frame.grid(row=5, column=0, sticky='nsew', padx=30, pady=10)
 
         self.appearance_frame.grid_rowconfigure(1, weight=1)
         self.appearance_frame.grid_columnconfigure(3, weight=1)
@@ -533,6 +570,10 @@ class RealESRGANApp(ctk.CTk):
         )
         self.i18n.bind(self.dark_radio, 'Dark', attr='text')
         self.dark_radio.grid(row=1, column=2, sticky='nw', padx=10)
+
+        # ============================================================
+        # 放大页容器
+
 
         self.tabview.select('Upscale')
         self.center_window()
@@ -744,3 +785,11 @@ class RealESRGANApp(ctk.CTk):
         self.realESRGANtask.open_output_folder = self.open_output_folder_var.get()
         self.open_output_folder = self.open_output_folder_var.get()
         save_config(open_output_folder=self.open_output_folder)
+
+    def set_tile_size(self, size: str):
+        if size == 'Auto':
+            self.tile_size = '0'
+        else:
+            self.tile_size = size
+        self.realESRGANtask.tile_size = self.tile_size
+        save_config(tile_size=self.tile_size)

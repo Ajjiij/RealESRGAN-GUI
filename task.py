@@ -18,7 +18,8 @@ class RealESRGANTask:
             output_format: str,
             gpu: str,
             tta: bool,
-            open_output_folder: bool):
+            open_output_folder: bool,
+            tile_size: str):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
@@ -29,6 +30,7 @@ class RealESRGANTask:
         self._gpu = gpu
         self._tta = tta
         self._open_output_folder = open_output_folder
+        self._tile_size = tile_size
 
     def _output_ext(self) -> str:
         input_ext = os.path.splitext(self._input_path)[1].lstrip('.').lower()
@@ -75,7 +77,8 @@ class RealESRGANTask:
                             '-o', tmp,
                             '-n', self._model,
                             '-s', scale,
-                            '-g', self._gpu]
+                            '-g', self._gpu,
+                            '-t', self._tile_size]
             if self._tta:
                 command_list.append('-x')
 
@@ -108,7 +111,8 @@ class RealESRGANTask:
                             '-o', full_output_path,
                             '-n', self._model,
                             '-s', scale,
-                            '-g', self._gpu]
+                            '-g', self._gpu,
+                            '-t', self._tile_size]
             if self._tta:
                 command_list.append('-x')
 
@@ -169,7 +173,8 @@ class RealESRGANTask:
                         '-n', self._model,
                         '-s', scale,
                         '-j', '1:1:1',
-                        '-g', self._gpu]
+                        '-g', self._gpu,
+                        '-t', self._tile_size]
         if self._tta:
             command_list.append('-x')
 
@@ -259,7 +264,8 @@ class RealESRGANTask:
                         '-n', self._model,
                         '-s', scale,
                         '-j', '1:1:1',
-                        '-g', self._gpu]
+                        '-g', self._gpu,
+                        '-t', self._tile_size]
         if self._tta:
             command_list.append('-x')
 
@@ -355,3 +361,11 @@ class RealESRGANTask:
     @open_output_folder.setter
     def open_output_folder(self, value):
         self._open_output_folder = value
+
+    @property
+    def tile_size(self):
+        return self._tile_size
+
+    @tile_size.setter
+    def tile_size(self, value):
+        self._tile_size = value

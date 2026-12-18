@@ -7,7 +7,8 @@ DEFAULTS = {'language': 'zh_CN',
             'model': 'realesr-animevideov3-x2',
             'appearance': 'System',
             'tta': False,
-            'open_output_folder': False}
+            'open_output_folder': False,
+            'tile_size': '0'}
 
 def load_config():
     try:
