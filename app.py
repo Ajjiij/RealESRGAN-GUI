@@ -34,6 +34,7 @@ class RealESRGANApp(ctk.CTk):
         self.model = self.config.get('model', 'realesr-animevideov3-x2')
         self.appearance = self.config.get('appearance', 'System')
         self.tta = self.config.get('tta', False)
+        self.open_output_folder = self.config.get('open_output_folder', False)
         self.scale = ''
         self.output_format = 'auto'
         self.gpu = 'auto'
@@ -49,7 +50,8 @@ class RealESRGANApp(ctk.CTk):
             self.progress_bar_queue,
             self.output_format,
             self.gpu,
-            self.tta)
+            self.tta,
+            self.open_output_folder)
         self.refresh_gpus()
 
         self.title('RealESRGAN GUI')
@@ -363,7 +365,7 @@ class RealESRGANApp(ctk.CTk):
         self.settings_main_frame = ctk.CTkFrame(settings_tab, fg_color=('#ffffff', '#1e1e1e'))
         self.settings_main_frame.grid(row=0, column=0, sticky='nsew')
 
-        self.settings_main_frame.grid_rowconfigure(3, weight=1)
+        self.settings_main_frame.grid_rowconfigure(4, weight=1)
         self.settings_main_frame.grid_columnconfigure(1, weight=1)
 
         # 选择GPU容器
@@ -401,7 +403,7 @@ class RealESRGANApp(ctk.CTk):
         self.tta_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
         self.tta_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
 
-        self.tta_frame.grid_rowconfigure(2, weight=1)
+        self.tta_frame.grid_rowconfigure(1, weight=1)
         self.tta_frame.grid_columnconfigure(1, weight=1)
 
         # 开启/关闭TTA模式
@@ -419,9 +421,31 @@ class RealESRGANApp(ctk.CTk):
         self.i18n.bind(self.tta_switch, 'EnableTTA', attr='text')
         self.tta_switch.grid(row=1, column=0, sticky='nw')
 
+        # 完成后是否打开输出目录容器
+        self.open_output_folder_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
+        self.open_output_folder_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
+
+        self.open_output_folder_frame.grid_rowconfigure(1, weight=1)
+        self.open_output_folder_frame.grid_columnconfigure(1, weight=1)
+
+        # 开启/关闭完成后打开输出目录
+        self.open_output_folder_var = ctk.BooleanVar(value=self.open_output_folder)
+        self.open_output_folder_switch = ctk.CTkSwitch(
+            self.open_output_folder_frame,
+            text=self.i18n.t('OpenOutputFolder'),
+            progress_color=('#0081f2', '#2f7de0'),
+            border_width=0,
+            variable=self.open_output_folder_var,
+            onvalue=True,
+            offvalue=False,
+            command=self.set_open_output_folder
+        )
+        self.i18n.bind(self.open_output_folder_switch, 'OpenOutputFolder', attr='text')
+        self.open_output_folder_switch.grid(row=1, column=0, sticky='nw')
+
         # 选择语言容器
         self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.language_frame.grid(row=2, column=0, sticky='nsew', padx=30, pady=10)
+        self.language_frame.grid(row=3, column=0, sticky='nsew', padx=30, pady=10)
 
         self.language_frame.grid_rowconfigure(2, weight=1)
         self.language_frame.grid_columnconfigure(1, weight=1)
@@ -453,7 +477,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 主题容器
         self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.appearance_frame.grid(row=3, column=0, sticky='nsew', padx=30, pady=10)
+        self.appearance_frame.grid(row=4, column=0, sticky='nsew', padx=30, pady=10)
 
         self.appearance_frame.grid_rowconfigure(1, weight=1)
         self.appearance_frame.grid_columnconfigure(3, weight=1)
@@ -696,7 +720,7 @@ class RealESRGANApp(ctk.CTk):
     def refresh_gpus(self):
         def work():
             gpus = self.list_gpus()
-            self.after(0, lambda: self._apply_gpus(gpus))
+            self.after(0, self._apply_gpus, gpus)
         threading.Thread(target=work, daemon=True).start()
 
     def set_gpu(self, gpu: str):
@@ -715,3 +739,8 @@ class RealESRGANApp(ctk.CTk):
         self.realESRGANtask.tta = self.tta_var.get()
         self.tta = self.tta_var.get()
         save_config(tta=self.tta)
+
+    def set_open_output_folder(self):
+        self.realESRGANtask.open_output_folder = self.open_output_folder_var.get()
+        self.open_output_folder = self.open_output_folder_var.get()
+        save_config(open_output_folder=self.open_output_folder)

@@ -17,7 +17,8 @@ class RealESRGANTask:
             progress_bar_queue: Queue[Tuple[str,float]],
             output_format: str,
             gpu: str,
-            tta: bool):
+            tta: bool,
+            open_output_folder: bool):
         self._input_path = input_path
         self._output_path = output_path
         self._model = model
@@ -27,6 +28,7 @@ class RealESRGANTask:
         self._output_format = output_format
         self._gpu = gpu
         self._tta = tta
+        self._open_output_folder = open_output_folder
 
     def _output_ext(self) -> str:
         input_ext = os.path.splitext(self._input_path)[1].lstrip('.').lower()
@@ -61,9 +63,10 @@ class RealESRGANTask:
         scale = m.group(1)
 
         if not self._output_path or self._output_path == '':
-            full_output_path = os.path.join(os.path.dirname(self._input_path),new_filename)
+            full_output_path = os.path.join(os.path.dirname(self._input_path), new_filename)
         else:
-            full_output_path = os.path.join(self._output_path,new_filename)
+            full_output_path = os.path.join(self._output_path, new_filename)
+        full_output_path = os.path.normpath(full_output_path)
 
         if ext == "gif":
             tmp = full_output_path[:-4] + ".tmp.png"
@@ -96,6 +99,9 @@ class RealESRGANTask:
             Image.open(tmp).convert("RGB").save(full_output_path, save_all=False)
             os.remove(tmp)
             self._progress_bar_queue.put(('100.00%', 1.0))
+            if self._open_output_folder:
+                subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+
         else:
             command_list = ['realesrgan-ncnn-vulkan.exe',
                             '-i', self._input_path,
@@ -105,8 +111,6 @@ class RealESRGANTask:
                             '-g', self._gpu]
             if self._tta:
                 command_list.append('-x')
-
-            print(command_list)
 
             proc = subprocess.Popen(
                 command_list,
@@ -126,6 +130,8 @@ class RealESRGANTask:
                     self._progress_bar_queue.put((line, -1.0))
             proc.wait()
             self._progress_bar_queue.put(('100.00%', 1.0))
+            if self._open_output_folder:
+                subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
 
     # 格式为gif时执行
     def _run_animation(self, ext: str):
@@ -138,6 +144,7 @@ class RealESRGANTask:
             full_output_path = os.path.join(os.path.dirname(self._input_path),new_filename)
         else:
             full_output_path = os.path.join(self._output_path,new_filename)
+        full_output_path = os.path.normpath(full_output_path)
 
         src = Image.open(self._input_path)
         frames, durations = [], []
@@ -232,6 +239,9 @@ class RealESRGANTask:
             if os.path.isfile(path):
                 os.remove(path)
 
+        if self._open_output_folder:
+            subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+
     def run_batch(self):
         new_dirname = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
         m = re.search(r"-x(\d)", self._model)
@@ -241,6 +251,7 @@ class RealESRGANTask:
             full_output_path = os.path.join(os.path.dirname(self._input_path),new_dirname)
         else:
             full_output_path = os.path.join(self._output_path,new_dirname)
+        full_output_path = os.path.normpath(full_output_path)
 
         command_list = ['realesrgan-ncnn-vulkan.exe',
                         '-i', self._input_path,
@@ -273,6 +284,8 @@ class RealESRGANTask:
                 self._progress_bar_queue.put((line, -1.0))
         proc.wait()
         self._progress_bar_queue.put(('100.00%', 1.0))
+        if self._open_output_folder:
+            subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
 
 
     @property
@@ -324,13 +337,21 @@ class RealESRGANTask:
         return self._gpu
 
     @gpu.setter
-    def gpu(self, gpu):
-        self._gpu = gpu
+    def gpu(self, value):
+        self._gpu = value
 
     @property
     def tta(self):
         return self._tta
 
     @tta.setter
-    def tta(self, tta):
-        self._tta = tta
+    def tta(self, value):
+        self._tta = value
+
+    @property
+    def open_output_folder(self):
+        return self._open_output_folder
+
+    @open_output_folder.setter
+    def open_output_folder(self, value):
+        self._open_output_folder = value
