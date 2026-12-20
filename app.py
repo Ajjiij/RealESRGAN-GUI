@@ -15,6 +15,8 @@ import tempfile
 import subprocess
 import re
 
+NO_UPSCALING = 'no_upscaling'
+
 _LANG_LABEL = {'zh_CN': '简体中文', 'en_US': 'English'}
 _LABEL_LANG = {'简体中文': 'zh_CN', 'English': 'en_US'}
 
@@ -183,7 +185,8 @@ class RealESRGANApp(ctk.CTk):
 
         # 模型选择下拉框
         self.models = self.get_models_list()
-        self.select_model_var = ctk.StringVar(value=self.model)
+        self.models.insert(0, self.i18n.t('NoUpscaling'))
+        self.select_model_var = ctk.StringVar(value=self.model_to_display(self.model))
         self.models_option_menu = ctk.CTkOptionMenu(
             self.models_format_frame,
             values=self.models,
@@ -593,7 +596,17 @@ class RealESRGANApp(ctk.CTk):
         lang = _LABEL_LANG.get(selected_language)
         if not lang or lang == self.i18n.lang:
             return
+
+        no_upscaling = self.models[0]
         self.i18n.load(lang)
+
+        new_no_upscaling = self.i18n.t('NoUpscaling')
+        self.models[0] = new_no_upscaling
+        self.models_option_menu.configure(values=self.models)
+
+        if self.select_model_var.get() == no_upscaling:
+            self.select_model_var.set(self.models[0])
+
         save_config(language=lang)
 
     def center_window(self):
@@ -653,27 +666,43 @@ class RealESRGANApp(ctk.CTk):
         return models
 
     def set_model(self, selected_model: str):
-        self.realESRGANtask.model = selected_model
-        save_config(model=selected_model)
+        code = self.model_from_display(selected_model)
+        self.realESRGANtask.model = code
+        self.model = code
+        save_config(model=code)
+
+    def model_to_display(self, code):
+        if code == NO_UPSCALING:
+            return self.i18n.t('NoUpscaling')
+        else:
+            return code
+
+    def model_from_display(self, label):
+        if label == self.i18n.t('NoUpscaling'):
+            return NO_UPSCALING
+        else:
+            return label
 
     def start_task(self):
         if self.file_entry.get():
-            if self.file_entry.get().split('/')[-1].split('.')[-1].lower() not in ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif']:
-                self.show_warning()
-                return
 
-            self.start_btn.configure(state='disabled')
-            self.suspend_btn.grid(row=0, column=1,sticky='new')
             if os.path.isdir(self.file_entry.get()):
+                self.start_btn.configure(state='disabled')
+                self.suspend_btn.grid(row=0, column=1, sticky='new')
                 self.progress_bar.set(0)
                 t = threading.Thread(
-                    target=self.realESRGANtask.run_batch
+                    target=self.realESRGANtask.run
                 )
                 t.start()
                 self.check_thread(t)
                 self.after(100, self.poll_process)
 
             else:
+                if self.file_entry.get().split('/')[-1].split('.')[-1].lower() not in ['jpg', 'jpeg', 'png', 'webp', 'gif']:
+                    self.show_warning()
+                    return
+                self.start_btn.configure(state='disabled')
+                self.suspend_btn.grid(row=0, column=1, sticky='new')
                 self.progress_bar.set(0)
                 t = threading.Thread(
                     target=self.realESRGANtask.run
@@ -695,7 +724,7 @@ class RealESRGANApp(ctk.CTk):
 
             if process_log == '100.00%':
                 self.logs_text.configure(state='normal')
-                self.logs_text.insert('end', 'done')
+                self.logs_text.insert('end', 'done\n')
                 self.logs_text.configure(state='disabled')
                 self.logs_text.see('end')
                 finished = True

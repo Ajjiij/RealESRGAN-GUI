@@ -30,5 +30,6 @@
   "SelectLanguage": "选择语言：",
   "EnableTTA": "启用TTA模式",
   "OpenOutputFolder": "完成后打开输出目录",
-  "TileSize": "拆分大小："
+  "TileSize": "拆分大小：",
+  "NoUpscaling": "不放大（仅转换格式）"
 }

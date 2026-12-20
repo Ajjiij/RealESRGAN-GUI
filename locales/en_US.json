@@ -30,5 +30,6 @@
   "SelectLanguage": "Select Language:",
   "EnableTTA": "Enable TTA",
   "OpenOutputFolder": "Open output folder on finish",
-  "TileSize": "Tile Size:"
+  "TileSize": "Tile Size:",
+  "NoUpscaling": "No upscaling"
 }
