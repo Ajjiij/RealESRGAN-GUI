@@ -1,5 +1,6 @@
 import os
 import threading
+import webbrowser
 from queue import Queue, Empty
 import customtkinter as ctk
 from tkinter import filedialog
@@ -14,6 +15,8 @@ from config import load_config, save_config
 import tempfile
 import subprocess
 import re
+
+APP_VERSION = '1.0.0'
 
 NO_UPSCALING = 'no_upscaling'
 
@@ -409,7 +412,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 拆分大小容器
         self.tile_size_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.tile_size_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=10)
+        self.tile_size_frame.grid(row=1, column=0, sticky='nsew', padx=30, pady=(0, 10))
 
         self.tile_size_frame.grid_rowconfigure(2, weight=1)
         self.tile_size_frame.grid_columnconfigure(1, weight=1)
@@ -485,7 +488,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 选择语言容器
         self.language_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.language_frame.grid(row=4, column=0, sticky='nsew', padx=30, pady=10)
+        self.language_frame.grid(row=4, column=0, sticky='nsew', padx=30, pady=(0, 10))
 
         self.language_frame.grid_rowconfigure(2, weight=1)
         self.language_frame.grid_columnconfigure(1, weight=1)
@@ -517,7 +520,7 @@ class RealESRGANApp(ctk.CTk):
 
         # 主题容器
         self.appearance_frame = ctk.CTkFrame(self.settings_main_frame, fg_color='transparent')
-        self.appearance_frame.grid(row=5, column=0, sticky='nsew', padx=30, pady=10)
+        self.appearance_frame.grid(row=5, column=0, sticky='nsew', padx=30, pady=(0, 10))
 
         self.appearance_frame.grid_rowconfigure(1, weight=1)
         self.appearance_frame.grid_columnconfigure(3, weight=1)
@@ -575,8 +578,122 @@ class RealESRGANApp(ctk.CTk):
         self.dark_radio.grid(row=1, column=2, sticky='nw', padx=10)
 
         # ============================================================
-        # 放大页容器
+        # 关于页容器
+        self.about_main_frame = ctk.CTkFrame(about_tab, fg_color=('#ffffff', '#1e1e1e'))
+        self.about_main_frame.grid(row=0, column=0, sticky='nsew')
 
+        self.about_main_frame.grid_rowconfigure(5, weight=1)
+        self.about_main_frame.grid_columnconfigure(0, weight=1)
+
+        self.name_label = ctk.CTkLabel(
+            self.about_main_frame,
+            text='RealESRGAN-GUI',
+            font=('Microsoft YaHei', 24, 'bold'),
+            )
+        self.name_label.grid(row=0, column=0,pady=(20, 0))
+
+        self.version_label = ctk.CTkLabel(
+            self.about_main_frame,
+            text=APP_VERSION,
+            font=('Microsoft YaHei', 13),
+        )
+        self.version_label.grid(row=1, column=0)
+
+        self.author_label = ctk.CTkLabel(
+            self.about_main_frame,
+            text='By RikkaNotFound',
+            font=('Microsoft YaHei', 12)
+        )
+        self.author_label.grid(row=2, column=0)
+
+        self.info_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
+        self.info_frame.grid(row=3, column=0, padx=30)
+
+        self.info_frame.grid_rowconfigure(1, weight=1)
+        self.info_frame.grid_columnconfigure(1, weight=1)
+
+        self.info_label = ctk.CTkLabel(
+            self.info_frame,
+            text=self.i18n.t('Info'),
+            font=('Microsoft YaHei', 14),
+        )
+        self.i18n.bind(self.info_label, 'Info', attr='text')
+        self.info_label.grid(row=0, column=0)
+
+        self.btn_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
+        self.btn_frame.grid(row=4, column=0, padx=30)
+
+        self.btn_frame.grid_rowconfigure(1, weight=1)
+        self.btn_frame.grid_columnconfigure(3, weight=1)
+
+        self.view_source_code_btn = ctk.CTkButton(
+            self.btn_frame,
+            text=self.i18n.t('ViewSourceCode'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            height=35,
+            width=120,
+            corner_radius=3,
+            command=lambda: webbrowser.open_new_tab('https://github.com/RikkaNotFound/RealESRGAN-GUI'))
+        self.i18n.bind(self.view_source_code_btn, 'ViewSourceCode', attr='text')
+        self.view_source_code_btn.grid(row=0, column=0, padx=(0, 5), pady=5)
+
+        self.about_RealESRGAN_btn = ctk.CTkButton(
+            self.btn_frame,
+            text=self.i18n.t('AboutRealESRGAN'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            height=35,
+            width=120,
+            corner_radius=3,
+            command=lambda: webbrowser.open_new_tab('https://github.com/xinntao/Real-ESRGAN'))
+        self.i18n.bind(self.about_RealESRGAN_btn, 'AboutRealESRGAN', attr='text')
+        self.about_RealESRGAN_btn.grid(row=0, column=1, padx=5, pady=5)
+
+        self.download_models_btn = ctk.CTkButton(
+            self.btn_frame,
+            text=self.i18n.t('DownloadModels'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            height=35,
+            width=120,
+            corner_radius=3,
+            command=lambda: webbrowser.open_new_tab('https://github.com/RikkaNotFound/RealESRGAN-GUI/releases/tag/models'))
+        self.i18n.bind(self.download_models_btn, 'DownloadModels', attr='text')
+        self.download_models_btn.grid(row=1, column=0, padx=(0, 5), pady=5)
+
+        self.issue_feedback_btn = ctk.CTkButton(
+            self.btn_frame,
+            text=self.i18n.t('IssueFeedback'),
+            fg_color='#0081f2',
+            hover_color='#00529a',
+            height=35,
+            width=120,
+            corner_radius=3,
+            command=lambda: webbrowser.open_new_tab('https://github.com/RikkaNotFound/RealESRGAN-GUI/issues/new'))
+        self.i18n.bind(self.issue_feedback_btn, 'IssueFeedback', attr='text')
+        self.issue_feedback_btn.grid(row=1, column=1, padx=5, pady=5)
+
+        self.footer_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
+        self.footer_frame.grid(row=6, column=0, pady=(0, 16))
+
+        self.credits_label = ctk.CTkLabel(
+            self.footer_frame,
+            text=self.i18n.t('Credits'),
+            font=('Microsoft YaHei', 12),
+            text_color=('#6b7280', '#9ca3af'),
+            justify='left')
+        self.i18n.bind(self.credits_label, 'Credits', attr='text')
+        self.credits_label.grid(row=6, column=0, pady=(16, 0), sticky='w')
+
+        self.license_label = ctk.CTkLabel(
+            self.footer_frame,
+            text=self.i18n.t('LicenseInfo'),
+            font=('Microsoft YaHei', 11),
+            text_color=('#9ca3af', '#6b7280'),
+            justify='left')
+        self.i18n.bind(self.license_label, 'LicenseInfo', attr='text')
+        self.license_label.grid(row=7, column=0, pady=(6, 0), sticky='w')
 
         self.tabview.select('Upscale')
         self.center_window()

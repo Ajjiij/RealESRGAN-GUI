@@ -6,6 +6,13 @@ from typing import Tuple
 from PIL import Image, ImageSequence
 import psutil
 
+_SCALE_PATTERNS = (
+    re.compile(r'-x(\d+)', re.I),
+    re.compile(r'_x(\d+)', re.I),
+    re.compile(r'^(\d+)x', re.I),
+    re.compile(r'x(\d+)', re.I),
+)
+
 class RealESRGANTask:
 
     def __init__(
@@ -43,9 +50,16 @@ class RealESRGANTask:
 
         return ext
 
+    def _model_scale(self, model: str):
+        for pat in _SCALE_PATTERNS:
+            m = pat.search(model)
+            if m:
+                return m.group(1)
+        return None
+
     def _is_animated(self) -> bool:
         with Image.open(self._input_path) as img:
-            return getattr(img, "is_animated", False) and img.n_frames > 1
+            return getattr(img, 'is_animated', False) and img.n_frames > 1
 
     def run(self):
         ext = self._output_ext()
@@ -61,8 +75,7 @@ class RealESRGANTask:
     def _run_single(self, ext: str):
 
         new_filename = self._model + '-' + self._scale + 'x' + os.path.splitext(os.path.basename(self._input_path))[0] + '.' + ext
-        m = re.search(r"-x(\d)", self._model)
-        scale = m.group(1) if m else ''
+        scale = self._scale or self._model_scale(self._model) or ''
 
         if not self._output_path or self._output_path == '':
             full_output_path = os.path.join(os.path.dirname(self._input_path), new_filename)
@@ -70,14 +83,14 @@ class RealESRGANTask:
             full_output_path = os.path.join(self._output_path, new_filename)
         full_output_path = os.path.normpath(full_output_path)
 
-        if ext == "gif":
+        if ext == 'gif':
             if self._model == 'no_upscaling':
                 with Image.open(self._input_path) as img:
                     img.save(full_output_path, save_all=False)
                     self._progress_bar_queue.put(('100.00%', 1.0))
 
             else:
-                tmp = full_output_path[:-4] + ".tmp.png"
+                tmp = full_output_path[:-4] + '.tmp.png'
                 command_list = ['realesrgan-ncnn-vulkan.exe',
                                 '-i', self._input_path,
                                 '-o', tmp,
@@ -96,8 +109,8 @@ class RealESRGANTask:
                 )
                 self._proc = psutil.Process(proc.pid)
 
-                pat = re.compile(r"(\d+\.\d+)%")
-                for line in iter(proc.stdout.readline, ""):
+                pat = re.compile(r'(\d+\.\d+)%')
+                for line in iter(proc.stdout.readline, ''):
                     m = pat.search(line)
                     if m:
                         process_num = float(m.group(1))
@@ -109,7 +122,7 @@ class RealESRGANTask:
                 os.remove(tmp)
                 self._progress_bar_queue.put(('100.00%', 1.0))
             if self._open_output_folder:
-                subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+                subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
         else:
             if self._model == 'no_upscaling':
@@ -137,8 +150,8 @@ class RealESRGANTask:
                 )
                 self._proc = psutil.Process(proc.pid)
 
-                pat = re.compile(r"(\d+\.\d+)%")
-                for line in iter(proc.stdout.readline, ""):
+                pat = re.compile(r'(\d+\.\d+)%')
+                for line in iter(proc.stdout.readline, ''):
                     m = pat.search(line)
                     if m:
                         process_num = float(m.group(1))
@@ -156,14 +169,13 @@ class RealESRGANTask:
 
                 self._progress_bar_queue.put(('100.00%', 1.0))
             if self._open_output_folder:
-                subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+                subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
     # 输出格式选为gif、webp并且输入图片是动画图片时执行
     def _run_animation(self, ext: str):
 
         new_filename = self._model + '-' + self._scale + 'x' + os.path.splitext(os.path.basename(self._input_path))[0] + '.' + ext
-        m = re.search(r"-x(\d)", self._model)
-        scale = m.group(1) if m else ''
+        scale = self._scale or self._model_scale(self._model) or ''
 
         if not self._output_path or self._output_path == '':
             full_output_path = os.path.join(os.path.dirname(self._input_path),new_filename)
@@ -208,9 +220,9 @@ class RealESRGANTask:
                 text=True
             )
             self._proc = psutil.Process(proc.pid)
-            pat = re.compile(r"(\d+\.\d+)%")
+            pat = re.compile(r'(\d+\.\d+)%')
             done = 0
-            for line in iter(proc.stdout.readline, ""):
+            for line in iter(proc.stdout.readline, ''):
                 m = pat.search(line)
                 if m:
                     process_num = float(m.group(1))
@@ -269,12 +281,11 @@ class RealESRGANTask:
                 os.remove(path)
 
         if self._open_output_folder:
-            subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+            subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
     def run_batch(self, ext: str):
         new_dirname = self._model + '-' + self._scale + 'x' + os.path.basename(self._input_path)
-        m = re.search(r"-x(\d)", self._model)
-        scale = m.group(1) if m else ''
+        scale = self._scale or self._model_scale(self._model) or ''
 
         if not self._output_path or self._output_path == '':
             full_output_path = os.path.join(os.path.dirname(self._input_path),new_dirname)
@@ -304,10 +315,10 @@ class RealESRGANTask:
                     with Image.open(src) as img:
 
                         # 为动态图片时
-                        if getattr(img, "is_animated", False) and img.n_frames > 1:
+                        if getattr(img, 'is_animated', False) and img.n_frames > 1:
                             if file_ext in ('jpg', 'jpeg') and img.mode not in ('RGB', 'L'):
                                 img.seek(0)
-                                img = img.convert("RGB")
+                                img = img.convert('RGB')
                                 img.save(dst, quality=95)
                             if file_ext == 'png':
                                 img.seek(0)
@@ -334,12 +345,12 @@ class RealESRGANTask:
                             img.save(dst, quality=95)
 
                 except Exception as e:
-                    self._progress_bar_queue.put((f"skip {name}: {e}\n", -1.0))
+                    self._progress_bar_queue.put((f'skip {name}: {e}\n', -1.0))
 
             self._progress_bar_queue.put(('100.00%', 1.0))
 
             if self._open_output_folder:
-                subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+                subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
         # 放大时
         else:
@@ -359,7 +370,7 @@ class RealESRGANTask:
                         with Image.open(src) as img:
 
                             # 为动态图片时
-                            if getattr(img, "is_animated", False) and img.n_frames > 1:
+                            if getattr(img, 'is_animated', False) and img.n_frames > 1:
                                 tmp_folder = 'gif_frames'
                                 tmp_plus_folder = 'gif_frames_plus'
                                 os.makedirs(tmp_folder, exist_ok=True)
@@ -392,9 +403,9 @@ class RealESRGANTask:
                                         text=True
                                     )
                                     self._proc = psutil.Process(proc.pid)
-                                    pat = re.compile(r"(\d+\.\d+)%")
+                                    pat = re.compile(r'(\d+\.\d+)%')
                                     done = 0
-                                    for line in iter(proc.stdout.readline, ""):
+                                    for line in iter(proc.stdout.readline, ''):
                                         m = pat.search(line)
                                         if m:
                                             process_num = float(m.group(1))
@@ -442,7 +453,7 @@ class RealESRGANTask:
 
                             # 为静图时
                             else:
-                                tmp = os.path.splitext(dst)[0] + ".tmp.png"
+                                tmp = os.path.splitext(dst)[0] + '.tmp.png'
                                 command_list = ['realesrgan-ncnn-vulkan.exe',
                                                 '-i', src,
                                                 '-o', tmp,
@@ -461,8 +472,8 @@ class RealESRGANTask:
                                 )
                                 self._proc = psutil.Process(proc.pid)
 
-                                pat = re.compile(r"(\d+\.\d+)%")
-                                for line in iter(proc.stdout.readline, ""):
+                                pat = re.compile(r'(\d+\.\d+)%')
+                                for line in iter(proc.stdout.readline, ''):
                                     m = pat.search(line)
                                     if m:
                                         process_num = float(m.group(1))
@@ -475,10 +486,10 @@ class RealESRGANTask:
 
 
                     except Exception as e:
-                        self._progress_bar_queue.put((f"skip {name}: {e}\n", -1.0))
+                        self._progress_bar_queue.put((f'skip {name}: {e}\n', -1.0))
                 self._progress_bar_queue.put(('100.00%', 1.0))
                 if self._open_output_folder:
-                    subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+                    subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
             # 输出格式非gif时
             else:
@@ -508,8 +519,8 @@ class RealESRGANTask:
 
                 self._proc = psutil.Process(proc.pid)
 
-                pat = re.compile(r"(\d+\.\d+)%")
-                for line in iter(proc.stdout.readline, ""):
+                pat = re.compile(r'(\d+\.\d+)%')
+                for line in iter(proc.stdout.readline, ''):
                     m = pat.search(line)
                     if m:
                         process_num = float(m.group(1))
@@ -530,7 +541,7 @@ class RealESRGANTask:
 
                 self._progress_bar_queue.put(('100.00%', 1.0))
                 if self._open_output_folder:
-                    subprocess.Popen(["explorer.exe", f"/select,{full_output_path}"])
+                    subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
 
 
     @property

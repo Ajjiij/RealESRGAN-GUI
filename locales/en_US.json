@@ -31,5 +31,12 @@
   "EnableTTA": "Enable TTA",
   "OpenOutputFolder": "Open output folder on finish",
   "TileSize": "Tile Size:",
-  "NoUpscaling": "No upscaling"
+  "NoUpscaling": "No upscaling",
+  "ViewSourceCode": "View source code",
+  "AboutRealESRGAN": "About Real-ESRGAN",
+  "DownloadModels": "Download models",
+  "IssueFeedback": "Issue feedback",
+  "Info": "A GUI tool based on Real-ESRGAN",
+  "Credits": "Credits\nReal-ESRGAN — xinntao\nrealesrgan-ncnn-vulkan — nihui\nCustomTkinter · Pillow · psutil · tkinterdnd2",
+  "LicenseInfo": "This project is licensed under the MIT License.\nModels and the inference engine are third-party works and follow their own licenses."
 }

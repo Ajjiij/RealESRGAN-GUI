@@ -31,5 +31,12 @@
   "EnableTTA": "启用TTA模式",
   "OpenOutputFolder": "完成后打开输出目录",
   "TileSize": "拆分大小：",
-  "NoUpscaling": "不放大（仅转换格式）"
+  "NoUpscaling": "不放大（仅转换格式）",
+  "ViewSourceCode": "查看源代码",
+  "AboutRealESRGAN": "关于Real-ESRGAN",
+  "DownloadModels": "下载模型",
+  "IssueFeedback": "问题反馈",
+  "Info": "基于Real-ESRGAN的图形界面工具",
+  "Credits": "致谢\nReal-ESRGAN — xinntao\nrealesrgan-ncnn-vulkan — nihui\nCustomTkinter · Pillow · psutil · tkinterdnd2",
+  "LicenseInfo": "本项目采用 MIT License。\n模型与推理引擎等第三方组件归原作者所有，遵循各自许可证。"
 }
