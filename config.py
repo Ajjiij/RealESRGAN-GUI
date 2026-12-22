@@ -1,7 +1,8 @@
 import json
 import os
+from paths import BASE_DIR
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
+CONFIG_PATH = os.path.join(BASE_DIR, 'config.json')
 
 DEFAULTS = {'language': 'zh_CN',
             'model': 'realesr-animevideov3-x2',

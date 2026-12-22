@@ -15,6 +15,7 @@ from config import load_config, save_config
 import tempfile
 import subprocess
 import re
+from paths import BASE_DIR, MODELS_DIR, EXE
 
 APP_VERSION = '1.0.0'
 
@@ -776,7 +777,7 @@ class RealESRGANApp(ctk.CTk):
         self.realESRGANtask.output_path = self.output_path
 
     def get_models_list(self) -> list:
-        models = os.listdir('models')
+        models = os.listdir(MODELS_DIR)
         for i in range(len(models)):
             models[i] = models[i].split('.')[0]
         models = list(dict.fromkeys(models))
@@ -884,14 +885,16 @@ class RealESRGANApp(ctk.CTk):
             self.suspend_btn.grid_forget()
 
     # GPU列表
-    def list_gpus(self, exe='realesrgan-ncnn-vulkan.exe'):
+    def list_gpus(self, exe=EXE):
         _GPU_RE = re.compile(r'^\[(\d+)\s+(.+?)\]')
         models = self.get_models_list()
         dummy_in = os.path.join(tempfile.gettempdir(), '325325325325.png')
         dummy_out = os.path.join(tempfile.gettempdir(), '799799799799.png')
         r = subprocess.run(
             [exe, '-i', dummy_in, '-o', dummy_out, '-n', models[0]],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW,
         )
         gpus = {}
         for line in (r.stdout + r.stderr).splitlines():

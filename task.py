@@ -1,10 +1,13 @@
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 from queue import Queue
 from typing import Tuple
 from PIL import Image, ImageSequence
 import psutil
+from paths import EXE
 
 _SCALE_PATTERNS = (
     re.compile(r'-x(\d+)', re.I),
@@ -91,7 +94,7 @@ class RealESRGANTask:
 
             else:
                 tmp = full_output_path[:-4] + '.tmp.png'
-                command_list = ['realesrgan-ncnn-vulkan.exe',
+                command_list = [EXE,
                                 '-i', self._input_path,
                                 '-o', tmp,
                                 '-n', self._model,
@@ -105,7 +108,8 @@ class RealESRGANTask:
                     command_list,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True
+                    text=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW
                 )
                 self._proc = psutil.Process(proc.pid)
 
@@ -132,7 +136,7 @@ class RealESRGANTask:
                     img.save(full_output_path, quality=95)
                     self._progress_bar_queue.put(('100.00%', 1.0))
             else:
-                command_list = ['realesrgan-ncnn-vulkan.exe',
+                command_list = [EXE,
                                 '-i', self._input_path,
                                 '-o', full_output_path,
                                 '-n', self._model,
@@ -146,7 +150,8 @@ class RealESRGANTask:
                     command_list,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True
+                    text=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW
                 )
                 self._proc = psutil.Process(proc.pid)
 
@@ -186,99 +191,92 @@ class RealESRGANTask:
         src = Image.open(self._input_path)
         frames, durations = [], []
 
-        tmp_folder = 'gif_frames'
-        tmp_plus_folder = 'gif_frames_plus'
-        os.makedirs(tmp_folder, exist_ok=True)
-        os.makedirs(tmp_plus_folder, exist_ok=True)
+        tmp_folder = tempfile.mkdtemp(prefix='gif_frames_')
+        tmp_plus_folder = tempfile.mkdtemp(prefix='gif_frames_plus_')
 
-        total = 0
+        try:
+            total = 0
 
-        for idx, frame in enumerate(ImageSequence.Iterator(src)):
-            img = frame.convert('RGBA').copy()
-            img.save(os.path.join(tmp_folder,f'frame_{idx:03d}.png'))
-            durations.append(frame.info.get('duration') or 100)
-            total += 1
-        loop = src.info.get('loop', 0)
-        if self._model == 'no_upscaling':
-            folder = tmp_folder
-        else:
-            command_list = ['realesrgan-ncnn-vulkan.exe',
-                            '-i', os.path.abspath(tmp_folder),
-                            '-o', os.path.abspath(tmp_plus_folder),
-                            '-n', self._model,
-                            '-s', scale,
-                            '-j', '1:1:1',
-                            '-g', self._gpu,
-                            '-t', self._tile_size]
-            if self._tta:
-                command_list.append('-x')
+            for idx, frame in enumerate(ImageSequence.Iterator(src)):
+                img = frame.convert('RGBA').copy()
+                img.save(os.path.join(tmp_folder,f'frame_{idx:03d}.png'))
+                durations.append(frame.info.get('duration') or 100)
+                total += 1
+            loop = src.info.get('loop', 0)
+            if self._model == 'no_upscaling':
+                folder = tmp_folder
+            else:
+                command_list = [EXE,
+                                '-i', os.path.abspath(tmp_folder),
+                                '-o', os.path.abspath(tmp_plus_folder),
+                                '-n', self._model,
+                                '-s', scale,
+                                '-j', '1:1:1',
+                                '-g', self._gpu,
+                                '-t', self._tile_size]
+                if self._tta:
+                    command_list.append('-x')
 
-            proc = subprocess.Popen(
-                command_list,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True
-            )
-            self._proc = psutil.Process(proc.pid)
-            pat = re.compile(r'(\d+\.\d+)%')
-            done = 0
-            for line in iter(proc.stdout.readline, ''):
-                m = pat.search(line)
-                if m:
-                    process_num = float(m.group(1))
-                    if process_num == 0.0:
-                        done += 1
-                    process_num = (done - 1 + process_num / 100) / total
-                    self._progress_bar_queue.put((line, process_num))
-                else:
-                    self._progress_bar_queue.put((line, -1.0))
-            proc.wait()
-            folder = tmp_plus_folder
+                proc = subprocess.Popen(
+                    command_list,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW
+                )
+                self._proc = psutil.Process(proc.pid)
+                pat = re.compile(r'(\d+\.\d+)%')
+                done = 0
+                for line in iter(proc.stdout.readline, ''):
+                    m = pat.search(line)
+                    if m:
+                        process_num = float(m.group(1))
+                        if process_num == 0.0:
+                            done += 1
+                        process_num = (done - 1 + process_num / 100) / total
+                        self._progress_bar_queue.put((line, process_num))
+                    else:
+                        self._progress_bar_queue.put((line, -1.0))
+                proc.wait()
+                folder = tmp_plus_folder
 
-        files = sorted(os.listdir(folder))
+            files = sorted(os.listdir(folder))
 
-        tmp_files = []
-        for f in files:
-            if f.lower().endswith('.png'):
-                tmp_files.append(f)
-        files = tmp_files
+            tmp_files = []
+            for f in files:
+                if f.lower().endswith('.png'):
+                    tmp_files.append(f)
+            files = tmp_files
 
-        for f in files:
-            with Image.open(os.path.join(folder, f)) as img:
-                frames.append(img.convert('RGBA').copy())
+            for f in files:
+                with Image.open(os.path.join(folder, f)) as img:
+                    frames.append(img.convert('RGBA').copy())
 
-        if ext == 'gif':
-            rgb = []
-            for f in frames:
-                new_img = f.convert('RGB')
-                rgb.append(new_img)
-            rgb[0].save(full_output_path,
-                        save_all=True,
-                        append_images=rgb[1:],
-                        duration=durations,
-                        loop=loop,
-                        disposal=2,
-                        optimize=False)
+            if ext == 'gif':
+                rgb = []
+                for f in frames:
+                    new_img = f.convert('RGB')
+                    rgb.append(new_img)
+                rgb[0].save(full_output_path,
+                            save_all=True,
+                            append_images=rgb[1:],
+                            duration=durations,
+                            loop=loop,
+                            disposal=2,
+                            optimize=False)
 
-        else:
-            frames[0].save(full_output_path,
-                           save_all=True,
-                           append_images=frames[1:],
-                           duration=durations,
-                           loop=loop,
-                           quality=90,
-                           method=4)
-        self._progress_bar_queue.put(('100.00%', 1.0))
-
-        for name in os.listdir(tmp_folder):
-            path = os.path.join(tmp_folder, name)
-            if os.path.isfile(path):
-                os.remove(path)
-
-        for name in os.listdir(tmp_plus_folder):
-            path = os.path.join(tmp_plus_folder, name)
-            if os.path.isfile(path):
-                os.remove(path)
+            else:
+                frames[0].save(full_output_path,
+                               save_all=True,
+                               append_images=frames[1:],
+                               duration=durations,
+                               loop=loop,
+                               quality=90,
+                               method=4)
+            self._progress_bar_queue.put(('100.00%', 1.0))
+        finally:
+            shutil.rmtree(tmp_folder, ignore_errors=True)
+            shutil.rmtree(tmp_plus_folder, ignore_errors=True)
 
         if self._open_output_folder:
             subprocess.Popen(['explorer.exe', f'/select,{full_output_path}'])
@@ -371,11 +369,10 @@ class RealESRGANTask:
 
                             # 为动态图片时
                             if getattr(img, 'is_animated', False) and img.n_frames > 1:
-                                tmp_folder = 'gif_frames'
-                                tmp_plus_folder = 'gif_frames_plus'
-                                os.makedirs(tmp_folder, exist_ok=True)
-                                os.makedirs(tmp_plus_folder, exist_ok=True)
-                                if ext in ('gif', 'webp'):
+                                tmp_folder = tempfile.mkdtemp(prefix='gif_frames_')
+                                tmp_plus_folder = tempfile.mkdtemp(prefix='gif_frames_plus_')
+                                try:
+
                                     frames, durations = [], []
                                     total = 0
 
@@ -385,7 +382,7 @@ class RealESRGANTask:
                                         durations.append(frame.info.get('duration') or 100)
                                         total += 1
                                     loop = img.info.get('loop', 0)
-                                    command_list = ['realesrgan-ncnn-vulkan.exe',
+                                    command_list = [EXE,
                                                     '-i', os.path.abspath(tmp_folder),
                                                     '-o', os.path.abspath(tmp_plus_folder),
                                                     '-n', self._model,
@@ -400,7 +397,8 @@ class RealESRGANTask:
                                         command_list,
                                         stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT,
-                                        text=True
+                                        text=True,
+                                        creationflags=subprocess.CREATE_NO_WINDOW
                                     )
                                     self._proc = psutil.Process(proc.pid)
                                     pat = re.compile(r'(\d+\.\d+)%')
@@ -418,43 +416,37 @@ class RealESRGANTask:
                                     proc.wait()
                                     folder = tmp_plus_folder
 
-                                files = sorted(os.listdir(folder))
+                                    files = sorted(os.listdir(folder))
 
-                                tmp_files = []
-                                for f in files:
-                                    if f.lower().endswith('.png'):
-                                        tmp_files.append(f)
-                                files = tmp_files
+                                    tmp_files = []
+                                    for f in files:
+                                        if f.lower().endswith('.png'):
+                                            tmp_files.append(f)
+                                    files = tmp_files
 
-                                for f in files:
-                                    with Image.open(os.path.join(folder, f)) as im:
-                                        frames.append(im.convert('RGBA').copy())
+                                    for f in files:
+                                        with Image.open(os.path.join(folder, f)) as im:
+                                            frames.append(im.convert('RGBA').copy())
 
-                                rgb = []
-                                for f in frames:
-                                    new_img = f.convert('RGB')
-                                    rgb.append(new_img)
-                                rgb[0].save(dst,
-                                            save_all=True,
-                                            append_images=rgb[1:],
-                                            duration=durations,
-                                            loop=loop,
-                                            disposal=2,
-                                            optimize=False)
-
-                                for tmp_name in os.listdir(tmp_folder):
-                                    path = os.path.join(tmp_folder, tmp_name)
-                                    if os.path.isfile(path):
-                                        os.remove(path)
-                                for tmp_name in os.listdir(tmp_plus_folder):
-                                    path = os.path.join(tmp_plus_folder, tmp_name)
-                                    if os.path.isfile(path):
-                                        os.remove(path)
+                                    rgb = []
+                                    for f in frames:
+                                        new_img = f.convert('RGB')
+                                        rgb.append(new_img)
+                                    rgb[0].save(dst,
+                                                save_all=True,
+                                                append_images=rgb[1:],
+                                                duration=durations,
+                                                loop=loop,
+                                                disposal=2,
+                                                optimize=False)
+                                finally:
+                                    shutil.rmtree(tmp_folder, ignore_errors=True)
+                                    shutil.rmtree(tmp_plus_folder, ignore_errors=True)
 
                             # 为静图时
                             else:
                                 tmp = os.path.splitext(dst)[0] + '.tmp.png'
-                                command_list = ['realesrgan-ncnn-vulkan.exe',
+                                command_list = [EXE,
                                                 '-i', src,
                                                 '-o', tmp,
                                                 '-n', self._model,
@@ -468,7 +460,8 @@ class RealESRGANTask:
                                     command_list,
                                     stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT,
-                                    text=True
+                                    text=True,
+                                    creationflags=subprocess.CREATE_NO_WINDOW
                                 )
                                 self._proc = psutil.Process(proc.pid)
 
@@ -493,7 +486,7 @@ class RealESRGANTask:
 
             # 输出格式非gif时
             else:
-                command_list = ['realesrgan-ncnn-vulkan.exe',
+                command_list = [EXE,
                                 '-i', self._input_path,
                                 '-o', full_output_path,
                                 '-n', self._model,
@@ -514,7 +507,8 @@ class RealESRGANTask:
                     command_list,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True
+                    text=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW
                 )
 
                 self._proc = psutil.Process(proc.pid)
