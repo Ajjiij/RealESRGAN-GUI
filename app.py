@@ -4,7 +4,7 @@ import webbrowser
 from queue import Queue, Empty
 import customtkinter as ctk
 from PIL import Image
-from tkinter import filedialog
+from tkinter import TclError, filedialog
 from task import RealESRGANTask
 from tkinterdnd2 import TkinterDnD, DND_FILES
 import ctypes
@@ -19,6 +19,7 @@ import re
 from paths import BASE_DIR, MODELS_DIR, EXE
 
 APP_VERSION = '1.0.0'
+ASSETS_DIR = os.path.join(os.path.dirname(__file__), 'assets')
 
 NO_UPSCALING = 'no_upscaling'
 
@@ -32,6 +33,13 @@ class RealESRGANApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
+
+        if os.name == 'nt':
+            try:
+                self.iconbitmap(os.path.join(ASSETS_DIR, 'butterfly.ico'))
+            except TclError:
+                # 资源缺失或损坏时仍允许启动。
+                pass
 
         self.config = load_config()
         self.i18n = I18N(self.config.get('language', 'zh_CN'))
@@ -587,7 +595,7 @@ class RealESRGANApp(ctk.CTk):
         self.about_main_frame.grid_rowconfigure(6, weight=1)
         self.about_main_frame.grid_columnconfigure(0, weight=1)
 
-        logo_path = os.path.join(os.path.dirname(__file__), 'assets', 'butterfly.png')
+        logo_path = os.path.join(ASSETS_DIR, 'butterfly.png')
         try:
             with Image.open(logo_path) as image:
                 logo = ctk.CTkImage(light_image=image.convert('RGBA'), size=(120, 96))

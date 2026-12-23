@@ -1,6 +1,9 @@
 # Python 生成物
 __pycache__/
 *.py[cod]
+build/
+dist/
+RealESRGAN-GUI.spec
 
 # 虚拟环境
 .venv/
