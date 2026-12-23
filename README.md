@@ -93,6 +93,8 @@ python main.py
 - `realesrgan-ncnn-vulkan.exe`（[realesrgan-ncnn-vulkan](https://github.com/nihui/realesrgan-ncnn-vulkan)）
 - `models\` 文件夹（`*.param` + `*.bin`，可来自 [Real-ESRGAN v0.2.5.0 的 ncnn-vulkan 发布包](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)）
 
+在 Windows 上使用 PyInstaller 打包时，添加 `--add-data "assets;assets"`，将「关于」页的 Logo 一起打包。
+
 ## 致谢
 
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — 算法与模型，xinntao（BSD-3-Clause）

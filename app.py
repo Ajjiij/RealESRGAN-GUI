@@ -3,6 +3,7 @@ import threading
 import webbrowser
 from queue import Queue, Empty
 import customtkinter as ctk
+from PIL import Image
 from tkinter import filedialog
 from task import RealESRGANTask
 from tkinterdnd2 import TkinterDnD, DND_FILES
@@ -583,32 +584,44 @@ class RealESRGANApp(ctk.CTk):
         self.about_main_frame = ctk.CTkFrame(about_tab, fg_color=('#ffffff', '#1e1e1e'))
         self.about_main_frame.grid(row=0, column=0, sticky='nsew')
 
-        self.about_main_frame.grid_rowconfigure(5, weight=1)
+        self.about_main_frame.grid_rowconfigure(6, weight=1)
         self.about_main_frame.grid_columnconfigure(0, weight=1)
+
+        logo_path = os.path.join(os.path.dirname(__file__), 'assets', 'butterfly.png')
+        try:
+            with Image.open(logo_path) as image:
+                logo = ctk.CTkImage(light_image=image.convert('RGBA'), size=(120, 96))
+        except OSError:
+            # 缺少图片资源时保留原有标题间距。
+            title_padding = (20, 0)
+        else:
+            self.logo_label = ctk.CTkLabel(self.about_main_frame, text='', image=logo)
+            self.logo_label.grid(row=0, column=0, pady=(12, 6))
+            title_padding = 0
 
         self.name_label = ctk.CTkLabel(
             self.about_main_frame,
             text='RealESRGAN-GUI',
             font=('Microsoft YaHei', 24, 'bold'),
             )
-        self.name_label.grid(row=0, column=0,pady=(20, 0))
+        self.name_label.grid(row=1, column=0, pady=title_padding)
 
         self.version_label = ctk.CTkLabel(
             self.about_main_frame,
             text=APP_VERSION,
             font=('Microsoft YaHei', 13),
         )
-        self.version_label.grid(row=1, column=0)
+        self.version_label.grid(row=2, column=0)
 
         self.author_label = ctk.CTkLabel(
             self.about_main_frame,
             text='By RikkaNotFound',
             font=('Microsoft YaHei', 12)
         )
-        self.author_label.grid(row=2, column=0)
+        self.author_label.grid(row=3, column=0)
 
         self.info_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
-        self.info_frame.grid(row=3, column=0, padx=30)
+        self.info_frame.grid(row=4, column=0, padx=30)
 
         self.info_frame.grid_rowconfigure(1, weight=1)
         self.info_frame.grid_columnconfigure(1, weight=1)
@@ -622,7 +635,7 @@ class RealESRGANApp(ctk.CTk):
         self.info_label.grid(row=0, column=0)
 
         self.btn_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
-        self.btn_frame.grid(row=4, column=0, padx=30)
+        self.btn_frame.grid(row=5, column=0, padx=30)
 
         self.btn_frame.grid_rowconfigure(1, weight=1)
         self.btn_frame.grid_columnconfigure(3, weight=1)
@@ -676,7 +689,7 @@ class RealESRGANApp(ctk.CTk):
         self.issue_feedback_btn.grid(row=1, column=1, padx=5, pady=5)
 
         self.footer_frame = ctk.CTkFrame(self.about_main_frame, fg_color='transparent')
-        self.footer_frame.grid(row=6, column=0, pady=(0, 16))
+        self.footer_frame.grid(row=7, column=0, pady=(0, 16))
 
         self.credits_label = ctk.CTkLabel(
             self.footer_frame,
